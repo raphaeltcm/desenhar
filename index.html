@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Desenhar">
+<meta name="theme-color" content="#FFF4E4">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Desenhar</title>
+<meta name="claude:search" content="App de desenho para criança pequena, feito para iPad com dedo ou caneta. Folha branca grande com lápis de cores fortes, uma cor arco-íris, três grossuras, borracha, desfazer e apagar tudo ao segurar. Inclui páginas para colorir com contornos grossos, como sol, casa, peixe e borboleta. Parecido com um caderno de colorir digital.">
+<style>
+/* VOICE: brincalhão e calmo, sem texto para a criança, botões grandes e redondos.
+   IDEA: um estojo de lápis de cor ao lado de uma folha de papel.
+   PICTURE: a própria folha branca ocupa quase tudo; cores como bolinhas de tinta.
+   COLOUR and TYPE: fundo creme de papel #FFF4E4, tinta marrom-escura, cores puras infantis; sem texto visível.
+   LAYOUT: paisagem = cores à esquerda, ferramentas à direita; retrato = ferramentas em cima, cores embaixo. */
+:root{color-scheme:light;--bg:#FFF4E4;--ink:#3B2F2A;--btn:min(66px,8vh);--gap:min(10px,1.15vh);--cur:#E8333A}
+@media (orientation:portrait){:root{--btn:min(66px,8vw);--gap:min(10px,1.15vw)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none}
+body{position:fixed;inset:0;display:grid;gap:12px;font:16px/1.4 -apple-system,system-ui,sans-serif;color:var(--ink);
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);grid-template-areas:"palette board tools"}
+@media (orientation:portrait){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tools" "board" "palette"}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{appearance:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+
+<style>
+.bar{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--gap);padding:var(--gap);background:rgba(255,255,255,.55);border-radius:999px;align-self:center}
+@media (orientation:portrait){.bar{flex-direction:row;justify-self:center}}
+#palette{grid-area:palette}#tools{grid-area:tools}
+.bar>button{width:var(--btn);height:var(--btn);border-radius:50%;flex:none;position:relative;display:grid;place-items:center;transition:transform .15s ease,box-shadow .15s ease}
+.color{background:var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.16),0 3px 6px rgba(0,0,0,.14)}
+.rainbow{background:#DDF1FF}
+.rainbow svg{width:86%;height:86%}
+.bar>button[aria-pressed="true"]{transform:scale(1.13);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink),0 6px 12px rgba(0,0,0,.18)}
+.tool{background:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 6px rgba(0,0,0,.12)}
+.tool svg{width:58%;height:58%;pointer-events:none}
+.dot{border-radius:50%;background:var(--cur);pointer-events:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.size[data-i="0"] .dot{width:calc(var(--btn)*.16);height:calc(var(--btn)*.16)}
+.size[data-i="1"] .dot{width:calc(var(--btn)*.32);height:calc(var(--btn)*.32)}
+.size[data-i="2"] .dot{width:calc(var(--btn)*.54);height:calc(var(--btn)*.54)}
+.sep{flex:none;width:58%;height:3px;margin:5px;border-radius:3px;background:rgba(59,47,42,.12)}
+@media (orientation:portrait){.sep{width:3px;height:calc(var(--btn)*.58)}}
+.ring{position:absolute;inset:-7px;width:calc(100% + 14px)!important;height:calc(100% + 14px)!important;transform:rotate(-90deg);pointer-events:none}
+.ring circle{fill:none;stroke:#E5484D;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .25s ease}
+.holding .ring circle{transition:none}
+.wiggle{animation:wig .45s ease}
+@keyframes wig{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(4deg)}}
+</style>
+<div id="palette" class="bar" aria-label="Cores"></div>
+
+<style>
+#board{grid-area:board;position:relative;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.04),0 12px 32px rgba(120,80,30,.13)}
+#board canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lines{pointer-events:none}
+.poof{animation:poof .35s ease}
+@keyframes poof{40%{transform:scale(.975)}}
+</style>
+<main id="board"><canvas id="cv"></canvas><canvas id="lines"></canvas></main>
+
+<div id="tools" class="bar">
+  <button class="tool size" data-i="0" aria-label="Fino"><span class="dot"></span></button>
+  <button class="tool size" data-i="1" aria-label="Médio"><span class="dot"></span></button>
+  <button class="tool size" data-i="2" aria-label="Grosso"><span class="dot"></span></button>
+  <span class="sep"></span>
+  <button class="tool" id="eraser" aria-label="Borracha"><svg viewBox="0 0 48 48"><g transform="rotate(-35 24 24)"><rect x="7" y="15" width="34" height="18" rx="5" fill="#FF8FB1"/><path d="M12 15h8v18h-8a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" fill="#5B8DEF"/></g></svg></button>
+  <button class="tool" id="undo" aria-label="Desfazer"><svg viewBox="0 0 48 48" fill="none" stroke="#3B2F2A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9l-8 8 8 8"/><path d="M10 17h17a10 10 0 0 1 0 20h-7"/></svg></button>
+  <button class="tool" id="pagesBtn" aria-label="Páginas para colorir"><svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="6" fill="#FFF4E4" stroke="#3B2F2A" stroke-width="3.5"/><circle cx="17" cy="19" r="4.5" fill="#FFD21F"/><path d="M8 36l11-11 7 7 6-6 9 9" fill="#2DB84B" stroke="#3B2F2A" stroke-width="3" stroke-linejoin="round"/></svg></button>
+  <span class="sep"></span>
+  <button class="tool" id="clear" aria-label="Apagar tudo (segure)"><svg viewBox="0 0 48 48"><path d="M12 15h24l-2 25a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="#E5484D"/><rect x="9" y="9" width="30" height="5" rx="2.5" fill="#E5484D"/><rect x="19" y="5" width="10" height="5" rx="2" fill="#E5484D"/><path d="M20 21v15M28 21v15" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:10;background:rgba(255,244,228,.97);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#sheet[hidden]{display:none}
+#grid{display:grid;grid-template-columns:repeat(3,min(25vmin,190px));gap:min(3vmin,22px)}
+.card{aspect-ratio:1;background:#fff;border-radius:26px;display:grid;place-items:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.06),0 6px 16px rgba(120,80,30,.15);transition:transform .15s ease}
+.card:active{transform:scale(.95)}
+.card svg{width:82%;height:82%;pointer-events:none}
+.card.blank{border:4px dashed rgba(59,47,42,.18)}
+#closeSheet{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.12)}
+#closeSheet svg{width:50%;height:50%}
+</style>
+<div id="sheet" hidden>
+  <button id="closeSheet" aria-label="Fechar"><svg viewBox="0 0 48 48" stroke="#3B2F2A" stroke-width="6" stroke-linecap="round"><path d="M12 12l24 24M36 12L12 36"/></svg></button>
+  <div id="grid"></div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const board = $('#board'), cv = $('#cv'), ctx = cv.getContext('2d');
+const lines = $('#lines'), lctx = lines.getContext('2d');
+const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+
+/* ---------- cores e ferramentas ---------- */
+const COLORS = [
+  {id:'rainbow', n:'Arco-íris'},
+  {id:'#E8333A', n:'Vermelho'}, {id:'#FF8A1F', n:'Laranja'}, {id:'#FFD21F', n:'Amarelo'},
+  {id:'#2DB84B', n:'Verde'}, {id:'#2F7CF6', n:'Azul'}, {id:'#8E4FE0', n:'Roxo'},
+  {id:'#FF6FB1', n:'Rosa'}, {id:'#8B5A2B', n:'Marrom'}, {id:'#2B2B2B', n:'Preto'}
+];
+const RB = ['#E8333A','#FF8A1F','#FFD21F','#2DB84B','#2F7CF6','#8E4FE0'];
+const RB_GRAD = 'conic-gradient(#E8333A,#FF8A1F,#FFD21F,#2DB84B,#2F7CF6,#8E4FE0,#E8333A)';
+const SIZES = [5, 12, 24];
+const state = {color:'rainbow', size:1, tool:'pen'};
+
+const arc = (r, cx, cy) => `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+const rbIcon = `<svg viewBox="0 0 48 48" fill="none" stroke-width="3.3" stroke-linecap="round">${
+  RB.map((c, i) => `<path d="${arc(20 - i * 3.1, 24, 34)}" stroke="${c}"/>`).join('')}</svg>`;
+
+$('#palette').innerHTML = COLORS.map(c => c.id === 'rainbow'
+  ? `<button class="rainbow" data-c="rainbow" aria-label="${c.n}">${rbIcon}</button>`
+  : `<button class="color" data-c="${c.id}" style="--c:${c.id}" aria-label="${c.n}"></button>`).join('');
+
+function syncUI(){
+  document.querySelectorAll('[data-c]').forEach(b =>
+    b.setAttribute('aria-pressed', String(state.tool === 'pen' && b.dataset.c === state.color)));
+  document.querySelectorAll('.size').forEach(b =>
+    b.setAttribute('aria-pressed', String(+b.dataset.i === state.size)));
+  $('#eraser').setAttribute('aria-pressed', String(state.tool === 'eraser'));
+  document.documentElement.style.setProperty('--cur', state.color === 'rainbow' ? RB_GRAD : state.color);
+}
+function wiggle(el){ el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); }
+function poof(){ board.classList.remove('poof'); void board.offsetWidth; board.classList.add('poof'); }
+
+$('#palette').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  e.preventDefault(); state.color = b.dataset.c; state.tool = 'pen'; syncUI();
+});
+document.querySelectorAll('.size').forEach(b => b.addEventListener('pointerdown', e => {
+  e.preventDefault(); state.size = +b.dataset.i; syncUI();
+}));
+$('#eraser').addEventListener('pointerdown', e => {
+  e.preventDefault(); state.tool = state.tool === 'eraser' ? 'pen' : 'eraser'; syncUI();
+});
+
+/* ---------- páginas para colorir (desenhos originais, área 200x200) ---------- */
+const r1 = v => Math.round(v * 10) / 10;
+const pt = (cx, cy, r, a) => `${r1(cx + r * Math.cos(a))} ${r1(cy + r * Math.sin(a))}`;
+const C = (cx, cy, r) => `M${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}Z`;
+const E = (cx, cy, rx, ry) => `M${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}Z`;
+const cloud = (x, y) => `M${x - 32} ${y + 12}A12 12 0 0 1 ${x - 22} ${y - 6}A16 16 0 0 1 ${x + 4} ${y - 12}A14 14 0 0 1 ${x + 24} ${y - 2}A10 10 0 0 1 ${x + 32} ${y + 12}Z`;
+
+function sun(){
+  let d = C(100, 100, 46);
+  for (let k = 0; k < 8; k++){
+    const a = k * Math.PI / 4;
+    d += `M${pt(100,100,57,a - .22)}L${pt(100,100,91,a)}L${pt(100,100,57,a + .22)}Z`;
+  }
+  return d + C(84, 92, 5) + C(116, 92, 5) + 'M80 111Q100 131 120 111';
+}
+function flower(){
+  const cx = 100, cy = 78;
+  let d = C(cx, cy, 18);
+  for (let k = 0; k < 6; k++){
+    const a = -Math.PI / 2 + k * Math.PI / 3;
+    d += `M${pt(cx,cy,18,a - .45)}C${pt(cx,cy,46,a - .75)} ${pt(cx,cy,63,a - .3)} ${pt(cx,cy,61,a)}C${pt(cx,cy,63,a + .3)} ${pt(cx,cy,46,a + .75)} ${pt(cx,cy,18,a + .45)}`;
+  }
+  return d + 'M100 139V186M100 166Q78 141 62 153Q76 173 100 166ZM100 166Q122 141 138 153Q124 173 100 166ZM40 186H160';
+}
+function rainbow(){
+  let d = '';
+  for (let i = 0; i < 7; i++) d += arc(88 - i * 11, 100, 128);
+  return d + 'M12 128H188' + cloud(45, 165) + cloud(155, 165);
+}
+const PAGES = [
+  {id:'sol', d: sun()},
+  {id:'casa', d:'M40 100L100 42L160 100ZM52 100V170H148V100M88 170V132H112V170M62 114H82V134H62ZM118 114H138V134H118ZM122 63V46H138V79M20 170H180'},
+  {id:'peixe', d:'M30 100Q85 40 140 100Q85 160 30 100ZM140 100L178 70L178 130ZM74 71Q86 44 102 73M95 71Q86 100 95 129M116 79Q108 100 116 121' + C(60, 93, 6) + C(165, 45, 7) + C(181, 26, 5)},
+  {id:'flor', d: flower()},
+  {id:'borboleta', d: E(100, 105, 8, 38) + C(100, 58, 9) + 'M96 51Q86 31 76 26M104 51Q114 31 124 26M92 88C62 36 18 46 26 88C30 108 66 112 92 102ZM108 88C138 36 182 46 174 88C170 108 134 112 108 102ZM92 110C62 110 38 136 52 158C66 172 88 148 92 126ZM108 110C138 110 162 136 148 158C134 172 112 148 108 126Z' + C(56, 78, 9) + C(144, 78, 9) + C(66, 140, 6) + C(134, 140, 6)},
+  {id:'gato', d: C(100, 112, 58) + 'M52.5 78.7L52 30L80.2 57.5M147.5 78.7L148 30L119.8 57.5' + E(78, 102, 9, 12) + E(122, 102, 9, 12) + 'M92 124H108L100 134ZM100 134Q96 146 84 142M100 134Q104 146 116 142M70 128H36M70 136L38 147M130 128H164M130 136L162 147'},
+  {id:'carro', d:'M28 136V114Q30 102 44 100L66 98L84 70H130L150 98L164 100Q178 103 178 118V136H168A24 24 0 0 0 120 136H88A24 24 0 0 0 40 136ZM90 78H124L140 98H76ZM107 78V98M14 158H186' + C(64, 138, 20) + C(144, 138, 20) + C(64, 138, 7) + C(144, 138, 7)},
+  {id:'arco-iris', d: rainbow()}
+];
+PAGES.forEach(p => { p.path = new Path2D(p.d); });
+
+const thumb = d => `<svg viewBox="0 0 200 200"><path d="${d}" fill="none" stroke="#2b2320" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+$('#grid').innerHTML = `<button class="card blank" data-p="" aria-label="Folha em branco"></button>` +
+  PAGES.map(p => `<button class="card" data-p="${p.id}" aria-label="${p.id}">${thumb(p.d)}</button>`).join('');
+
+let page = null, pageT = null;   // desenho atual e sua posição na folha (fixa até trocar)
+
+function drawLines(){
+  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  lctx.clearRect(0, 0, lines.width, lines.height);
+  if (!page || !pageT) return;
+  lctx.setTransform(dpr * pageT.s, 0, 0, dpr * pageT.s, dpr * pageT.x, dpr * pageT.y);
+  lctx.lineWidth = 3.4; lctx.lineCap = 'round'; lctx.lineJoin = 'round'; lctx.strokeStyle = '#2b2320';
+  lctx.stroke(page.path);
+}
+function fitPage(){
+  const s = Math.min(W, H) * 0.9 / 200;
+  return {s, x:(W - 200 * s) / 2, y:(H - 200 * s) / 2};
+}
+
+/* ---------- desenho ---------- */
+let W = 0, H = 0, rect = {left:0, top:0};
+const SIDE = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
+const base = document.createElement('canvas');           // traços antigos "assados"
+base.width = base.height = Math.ceil(SIDE * dpr);
+const bctx = base.getContext('2d');
+let baseDirty = false;
+const MAX_UNDO = 40;
+const actions = [];           // traços que ainda podem ser desfeitos
+const active = new Map();     // dedos/caneta desenhando agora
+let lastCleared = null;       // para desfazer um "apagar tudo"
+let hue = Math.random() * 360;
+let lastPenTime = -1e9;
+
+const mid = (a, b) => ({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2});
+const colorOf = (s, p) => s.tool === 'eraser' ? '#fff' : s.rainbow ? `hsl(${r1(p.h)},92%,54%)` : s.color;
+function prep(c){ c.lineCap = 'round'; c.lineJoin = 'round'; }
+function drawDot(c, s){
+  const p = s.pts[0]; c.fillStyle = colorOf(s, p);
+  c.beginPath(); c.arc(p.x, p.y, p.w / 2, 0, Math.PI * 2); c.fill();
+}
+function drawSeg(c, s, i){
+  const P = s.pts, a = P[i - 1], b = P[i];
+  const p0 = i >= 2 ? mid(P[i - 2], a) : a, p1 = mid(a, b);
+  c.strokeStyle = colorOf(s, a); c.lineWidth = (a.w + b.w) / 2;
+  c.beginPath(); c.moveTo(p0.x, p0.y); c.quadraticCurveTo(a.x, a.y, p1.x, p1.y); c.stroke();
+}
+function drawTail(c, s){
+  const n = s.pts.length; if (n < 2) return;
+  const a = s.pts[n - 2], b = s.pts[n - 1], m = mid(a, b);
+  c.strokeStyle = colorOf(s, b); c.lineWidth = b.w;
+  c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(b.x, b.y); c.stroke();
+}
+function drawStroke(c, s){
+  prep(c); drawDot(c, s);
+  for (let i = 1; i < s.pts.length; i++) drawSeg(c, s, i);
+  if (s.done) drawTail(c, s);
+}
+function redraw(){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(base, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const s of actions) drawStroke(ctx, s);
+  for (const s of active.values()) drawStroke(ctx, s);
+}
+function resize(){
+  const r = board.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  W = r.width; H = r.height; rect = r;
+  for (const c of [cv, lines]){ c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  redraw(); drawLines();
+}
+let rzq = 0;
+new ResizeObserver(() => { cancelAnimationFrame(rzq); rzq = requestAnimationFrame(resize); }).observe(board);
+addEventListener('scroll', () => { rect = board.getBoundingClientRect(); });
+
+function makePoint(s, e){
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const last = s.pts[s.pts.length - 1];
+  let w = SIZES[s.size];
+  if (s.tool === 'eraser') w *= 2.4;
+  else if (e.pointerType === 'pen' && e.pressure > 0) w *= 0.45 + e.pressure * 1.1;
+  if (last) w = last.w * 0.65 + w * 0.35;
+  let h = 0;
+  if (s.rainbow){
+    if (last) hue = (hue + Math.hypot(x - last.x, y - last.y) * 0.5) % 360;
+    h = hue;
+  }
+  return {x, y, w, h};
+}
+function cancelTouches(){
+  let changed = false;
+  for (const [id, s] of active) if (s.type === 'touch'){ active.delete(id); changed = true; }
+  if (changed) redraw();
+}
+const penActive = () => [...active.values()].some(s => s.type === 'pen');
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.pointerType === 'touch' && (penActive() || performance.now() - lastPenTime < 600)) return; // ignora a palma
+  if (e.pointerType === 'pen'){ lastPenTime = performance.now(); cancelTouches(); }
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  const s = {tool:state.tool, size:state.size, color:state.color, rainbow:state.tool === 'pen' && state.color === 'rainbow',
+             type:e.pointerType, pts:[], done:false};
+  s.pts.push(makePoint(s, e));
+  active.set(e.pointerId, s);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx); drawDot(ctx, s);
+  keepAwake();
+});
+cv.addEventListener('pointermove', e => {
+  const s = active.get(e.pointerId); if (!s) return;
+  e.preventDefault();
+  if (e.pointerType === 'pen') lastPenTime = performance.now();
+  let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  if (!evs.length) evs = [e];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx);
+  for (const ev of evs){
+    const last = s.pts[s.pts.length - 1];
+    if (Math.hypot(ev.clientX - rect.left - last.x, ev.clientY - rect.top - last.y) < 1.5) continue;
+    s.pts.push(makePoint(s, ev));
+    drawSeg(ctx, s, s.pts.length - 1);
+  }
+});
+function endStroke(e){
+  if (e.pointerType === 'pen') lastPenTime = performance.now();
+  const s = active.get(e.pointerId); if (!s) return;
+  active.delete(e.pointerId);
+  s.done = true;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx); drawTail(ctx, s);
+  actions.push(s);
+  while (actions.length > MAX_UNDO){
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawStroke(bctx, actions.shift());
+    baseDirty = true; lastCleared = null;
+  }
+}
+cv.addEventListener('pointerup', endStroke);
+cv.addEventListener('pointercancel', endStroke);
+cv.addEventListener('touchstart', e => e.preventDefault(), {passive:false});
+
+/* ---------- desfazer / apagar tudo ---------- */
+function snapshot(){
+  const c = document.createElement('canvas'); c.width = base.width; c.height = base.height;
+  c.getContext('2d').drawImage(base, 0, 0);
+  return {base:c, dirty:baseDirty, actions:actions.slice(), page, pageT};
+}
+function wipe(){
+  actions.length = 0; active.clear();
+  bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, base.width, base.height);
+  baseDirty = false;
+}
+const hasDrawing = () => actions.length > 0 || baseDirty;
+function clearAll(){
+  if (!hasDrawing()) return;
+  lastCleared = snapshot(); wipe(); redraw(); poof();
+}
+function undo(){
+  if (actions.length){ actions.pop(); redraw(); return true; }
+  if (lastCleared){
+    const L = lastCleared; lastCleared = null;
+    bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, base.width, base.height); bctx.drawImage(L.base, 0, 0);
+    baseDirty = L.dirty; actions.push(...L.actions); page = L.page; pageT = L.pageT;
+    redraw(); drawLines(); return true;
+  }
+  return false;
+}
+$('#undo').addEventListener('pointerdown', e => { e.preventDefault(); if (!undo()) wiggle($('#undo')); });
+
+const clearBtn = $('#clear'), ringC = clearBtn.querySelector('.ring circle');
+const HOLD = 1500;
+let holdId = null, holdStart = 0, holdRAF = 0;
+function setRing(p){ ringC.style.strokeDashoffset = String(100 - p * 100); clearBtn.classList.toggle('holding', p > 0); }
+clearBtn.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (holdId !== null) return;
+  holdId = e.pointerId; holdStart = performance.now();
+  try { clearBtn.setPointerCapture(e.pointerId); } catch (_) {}
+  const tick = () => {
+    if (holdId === null) return;
+    const p = Math.min(1, (performance.now() - holdStart) / HOLD);
+    setRing(p);
+    if (p >= 1){ holdId = null; setRing(0); clearAll(); }
+    else holdRAF = requestAnimationFrame(tick);
+  };
+  holdRAF = requestAnimationFrame(tick);
+});
+function holdEnd(e){
+  if (e.pointerId !== holdId) return;
+  holdId = null; cancelAnimationFrame(holdRAF); setRing(0);
+  if (performance.now() - holdStart < HOLD) wiggle(clearBtn);
+}
+clearBtn.addEventListener('pointerup', holdEnd);
+clearBtn.addEventListener('pointercancel', holdEnd);
+
+/* ---------- escolher página ---------- */
+const sheet = $('#sheet');
+$('#pagesBtn').addEventListener('pointerdown', e => { e.preventDefault(); sheet.hidden = false; });
+$('#closeSheet').addEventListener('click', () => { sheet.hidden = true; });
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  const next = PAGES.find(p => p.id === b.dataset.p) || null;
+  sheet.hidden = true;
+  if (next === page && !hasDrawing()) return;
+  if (hasDrawing() || page) lastCleared = snapshot();   // dá para voltar com "desfazer"
+  wipe(); page = next; pageT = next ? fitPage() : null;
+  redraw(); drawLines(); poof();
+});
+
+/* ---------- travas: sem zoom, sem rolagem, sem menu, tela sempre acesa ---------- */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
+document.addEventListener('selectstart', e => e.preventDefault());
+
+let wake = null, wakeBusy = false;
+async function keepAwake(){
+  if (wake || wakeBusy || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  wakeBusy = true;
+  try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+  catch (_) {}
+  wakeBusy = false;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+syncUI();
+resize();
+}
+</script>
+</body>
+</html>
