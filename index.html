@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <title>Cantinho</title>
-<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Três figuras grandes abrem Desenhar, Bolhas de sabão e Piano de bichinhos, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
+<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Quatro figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos e Quebra-cabeça, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
 <style>
 /* VOICE: brinquedo calmo; nada para ler, só figuras grandes.
    IDEA: uma caixa de brinquedos com três brinquedos dentro.
@@ -32,8 +32,8 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 <style>
 #hub{position:absolute;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 #hub[hidden]{display:none}
-.tiles{display:grid;grid-template-columns:repeat(3,min(29vw,68vh));gap:min(3vw,36px)}
-@media (orientation:portrait){.tiles{grid-template-columns:min(70vw,29vh);gap:min(3vh,30px)}}
+.tiles{display:grid;grid-template-columns:repeat(2,min(40vh,40vw));gap:min(3.5vmin,36px)}
+@media (orientation:portrait){.tiles{grid-template-columns:repeat(2,min(42vw,38vh))}}
 .tile{aspect-ratio:1;border-radius:40px;background:var(--t);display:grid;place-items:center;position:relative;
   box-shadow:inset 0 -10px 0 rgba(0,0,0,.1),0 14px 28px rgba(120,80,30,.18);transition:transform .15s ease}
 .tile:active,.tile.press{transform:scale(.94)}
@@ -84,6 +84,15 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
           <ellipse cx="30" cy="38" rx="12" ry="8" fill="#FF8FAE"/><circle cx="26" cy="38" r="2.2" fill="#9C4060"/><circle cx="34" cy="38" r="2.2" fill="#9C4060"/>
           <circle cx="21" cy="25" r="3.6" fill="#2B2320"/><circle cx="39" cy="25" r="3.6" fill="#2B2320"/>
         </g></g>
+      </svg>
+    </button>
+    <!-- Quebra-cabeça -->
+    <button class="tile" data-go="quebra" style="--t:#BFEBB5" aria-label="Quebra-cabeça">
+      <svg viewBox="0 0 200 200" stroke="#2B2320" stroke-width="4" stroke-linejoin="round">
+        <g transform="translate(22 60)"><path d="M0 22H30C25 12 32 2 44 2C56 2 63 12 58 22H88V112H0Z" fill="#FF8A1F"/>
+          <path d="M44 48l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z" fill="#FFD21F" stroke-width="3"/></g>
+        <g transform="rotate(10 140 110)"><g class="bob"><g transform="translate(98 52)"><path d="M0 0H84V38C94 31 106 39 106 52C106 65 94 73 84 66V108H0V66C11 73 22 65 22 52C22 39 11 31 0 38Z" fill="#2F7CF6"/>
+          <circle cx="34" cy="44" r="5" fill="#2B2320" stroke="none"/><circle cx="58" cy="44" r="5" fill="#2B2320" stroke="none"/><path d="M32 64Q46 76 60 64" fill="none" stroke-linecap="round"/></g></g></g>
       </svg>
     </button>
   </div>

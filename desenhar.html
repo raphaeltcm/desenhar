@@ -9,10 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Desenhar">
 <meta name="theme-color" content="#FFF4E4">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
-<link rel="manifest" href="manifest.json">
 <title>Desenhar</title>
-<meta name="claude:search" content="App de desenho para criança pequena, feito para iPad com dedo ou caneta. Folha branca grande com lápis de cores fortes, uma cor arco-íris, três grossuras, borracha, desfazer e apagar tudo ao segurar. Inclui páginas para colorir com contornos grossos, como sol, casa, peixe e borboleta. Parecido com um caderno de colorir digital.">
+<meta name="claude:search" content="App de desenho para criança pequena, feito para iPad com dedo ou caneta. Folha branca grande com lápis de cores fortes, cor arco-íris, pincel mágico que brilha, balde de tinta, carimbos de estrelas e bichinhos, borracha, desfazer e apagar tudo ao segurar. Inclui 17 páginas para colorir com contornos grossos. Parecido com um caderno de colorir digital.">
 <style>
 /* VOICE: brincalhão e calmo, sem texto para a criança, botões grandes e redondos.
    IDEA: um estojo de lápis de cor ao lado de uma folha de papel.
@@ -44,6 +42,8 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cu
 .bar>button[aria-pressed="true"]{transform:scale(1.13);box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink),0 6px 12px rgba(0,0,0,.18)}
 .tool{background:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 6px rgba(0,0,0,.12)}
 .tool svg{width:58%;height:58%;pointer-events:none}
+#kitBtn svg{width:72%;height:72%}
+#kitBtn{background:#FFF8EE;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 0 0 3px var(--ink),0 3px 6px rgba(0,0,0,.12)}
 .dot{border-radius:50%;background:var(--cur);pointer-events:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 .size[data-i="0"] .dot{width:calc(var(--btn)*.16);height:calc(var(--btn)*.16)}
 .size[data-i="1"] .dot{width:calc(var(--btn)*.32);height:calc(var(--btn)*.32)}
@@ -74,7 +74,7 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cu
   <button class="tool size" data-i="1" aria-label="Médio"><span class="dot"></span></button>
   <button class="tool size" data-i="2" aria-label="Grosso"><span class="dot"></span></button>
   <span class="sep"></span>
-  <button class="tool" id="eraser" aria-label="Borracha"><svg viewBox="0 0 48 48"><g transform="rotate(-35 24 24)"><rect x="7" y="15" width="34" height="18" rx="5" fill="#FF8FB1"/><path d="M12 15h8v18h-8a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" fill="#5B8DEF"/></g></svg></button>
+  <button class="tool" id="kitBtn" aria-label="Estojo"></button>
   <button class="tool" id="undo" aria-label="Desfazer"><svg viewBox="0 0 48 48" fill="none" stroke="#3B2F2A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9l-8 8 8 8"/><path d="M10 17h17a10 10 0 0 1 0 20h-7"/></svg></button>
   <button class="tool" id="pagesBtn" aria-label="Páginas para colorir"><svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="6" fill="#FFF4E4" stroke="#3B2F2A" stroke-width="3.5"/><circle cx="17" cy="19" r="4.5" fill="#FFD21F"/><path d="M8 36l11-11 7 7 6-6 9 9" fill="#2DB84B" stroke="#3B2F2A" stroke-width="3" stroke-linejoin="round"/></svg></button>
   <span class="sep"></span>
@@ -82,19 +82,29 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cu
 </div>
 
 <style>
-#sheet{position:fixed;inset:0;z-index:10;background:rgba(255,244,228,.97);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-#sheet[hidden]{display:none}
-#grid{display:grid;grid-template-columns:repeat(3,min(25vmin,190px));gap:min(3vmin,22px)}
-.card{aspect-ratio:1;background:#fff;border-radius:26px;display:grid;place-items:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.06),0 6px 16px rgba(120,80,30,.15);transition:transform .15s ease}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(255,244,228,.97);display:grid;place-items:center;
+  padding:calc(var(--btn) + 30px) 16px max(16px,env(safe-area-inset-bottom))}
+.sheet[hidden]{display:none}
+.grid{display:grid;gap:min(2.4vmin,20px)}
+#grid{grid-template-columns:repeat(6,min(14.2vw,23vh))}
+#kitGrid{grid-template-columns:repeat(4,min(17vw,22vh))}
+@media (orientation:portrait){#grid{grid-template-columns:repeat(4,min(20vw,14.6vh))}#kitGrid{grid-template-columns:repeat(4,min(20vw,16vh))}}
+.card{aspect-ratio:1;background:#fff;border-radius:24px;display:grid;place-items:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.06),0 6px 16px rgba(120,80,30,.15);transition:transform .15s ease}
 .card:active{transform:scale(.95)}
-.card svg{width:82%;height:82%;pointer-events:none}
+.card svg{width:80%;height:80%;pointer-events:none;overflow:visible}
 .card.blank{border:4px dashed rgba(59,47,42,.18)}
-#closeSheet{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.12)}
-#closeSheet svg{width:50%;height:50%}
+.card[aria-pressed="true"]{box-shadow:0 0 0 5px var(--ink),0 6px 16px rgba(120,80,30,.15)}
+.rowsep{grid-column:1/-1;height:3px;border-radius:3px;background:rgba(59,47,42,.12);margin:2px 10%}
+.close{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.12)}
+.close svg{width:50%;height:50%}
 </style>
-<div id="sheet" hidden>
-  <button id="closeSheet" aria-label="Fechar"><svg viewBox="0 0 48 48" stroke="#3B2F2A" stroke-width="6" stroke-linecap="round"><path d="M12 12l24 24M36 12L12 36"/></svg></button>
-  <div id="grid"></div>
+<div id="sheet" class="sheet" hidden>
+  <button class="close" data-close aria-label="Fechar"><svg viewBox="0 0 48 48" stroke="#3B2F2A" stroke-width="6" stroke-linecap="round"><path d="M12 12l24 24M36 12L12 36"/></svg></button>
+  <div id="grid" class="grid"></div>
+</div>
+<div id="kit" class="sheet" hidden>
+  <button class="close" data-close aria-label="Fechar"><svg viewBox="0 0 48 48" stroke="#3B2F2A" stroke-width="6" stroke-linecap="round"><path d="M12 12l24 24M36 12L12 36"/></svg></button>
+  <div id="kitGrid" class="grid"></div>
 </div>
 
 <script>
@@ -103,8 +113,9 @@ const $ = s => document.querySelector(s);
 const board = $('#board'), cv = $('#cv'), ctx = cv.getContext('2d');
 const lines = $('#lines'), lctx = lines.getContext('2d');
 const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+const r1 = v => Math.round(v * 10) / 10;
 
-/* ---------- cores e ferramentas ---------- */
+/* ---------- cores ---------- */
 const COLORS = [
   {id:'rainbow', n:'Arco-íris'},
   {id:'#E8333A', n:'Vermelho'}, {id:'#FF8A1F', n:'Laranja'}, {id:'#FFD21F', n:'Amarelo'},
@@ -114,44 +125,166 @@ const COLORS = [
 const RB = ['#E8333A','#FF8A1F','#FFD21F','#2DB84B','#2F7CF6','#8E4FE0'];
 const RB_GRAD = 'conic-gradient(#E8333A,#FF8A1F,#FFD21F,#2DB84B,#2F7CF6,#8E4FE0,#E8333A)';
 const SIZES = [5, 12, 24];
-const state = {color:'rainbow', size:1, tool:'pen'};
+const STAMP_SIZES = [52, 84, 124];
+const state = {color:'rainbow', size:1, tool:'pen', stamp:'estrela'};
 
-const arc = (r, cx, cy) => `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+const arc = (r, cx, cy) => `M${r1(cx - r)} ${cy}A${r} ${r} 0 0 1 ${r1(cx + r)} ${cy}`;
 const rbIcon = `<svg viewBox="0 0 48 48" fill="none" stroke-width="3.3" stroke-linecap="round">${
   RB.map((c, i) => `<path d="${arc(20 - i * 3.1, 24, 34)}" stroke="${c}"/>`).join('')}</svg>`;
-
 $('#palette').innerHTML = COLORS.map(c => c.id === 'rainbow'
   ? `<button class="rainbow" data-c="rainbow" aria-label="${c.n}">${rbIcon}</button>`
   : `<button class="color" data-c="${c.id}" style="--c:${c.id}" aria-label="${c.n}"></button>`).join('');
 
+/* ---------- carimbos (desenhos originais, 100x100; @C1 = cor escolhida) ---------- */
+const S = 'stroke="#2B2320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const eye = (x, y, r = 5.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2B2320"/><circle cx="${r1(x + r * .33)}" cy="${r1(y - r * .35)}" r="${r1(r * .33)}" fill="#fff"/>`;
+const cheek = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#FF8FAE" opacity=".55"/>`;
+const starD = (cx, cy, R, r, n = 5) => {
+  let d = '';
+  for (let k = 0; k < n * 2; k++){
+    const a = -Math.PI / 2 + k * Math.PI / n, rr = k % 2 ? r : R;
+    d += (k ? 'L' : 'M') + r1(cx + rr * Math.cos(a)) + ' ' + r1(cy + rr * Math.sin(a));
+  }
+  return d + 'Z';
+};
+const puffs = (list, fill) =>                // contorno só por fora (círculos sobrepostos)
+  list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${S}/>`).join('') +
+  list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
+const STAMPS = {
+  estrela: `<path d="${starD(50, 54, 47, 21)}" fill="@C1" ${S}/>${eye(42, 54, 4.6)}${eye(58, 54, 4.6)}<path d="M43 64Q50 70 57 64" fill="none" ${S}/>`,
+  coracao: `<path d="M50 90C22 68 6 50 10 32C14 15 36 10 50 29C64 10 86 15 90 32C94 50 78 68 50 90Z" fill="@C1" ${S}/>${eye(39, 45, 4.6)}${eye(61, 45, 4.6)}<path d="M42 57Q50 64 58 57" fill="none" ${S}/>`,
+  flor: [0, 1, 2, 3, 4].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
+      return `<circle cx="${r1(50 + 28 * Math.cos(a))}" cy="${r1(50 + 28 * Math.sin(a))}" r="19" fill="@C1" ${S}/>`; }).join('') +
+    `<circle cx="50" cy="50" r="16" fill="#FFD21F" ${S}/>${eye(45, 48, 3.4)}${eye(55, 48, 3.4)}<path d="M45 55Q50 59 55 55" fill="none" ${S}/>`,
+  arco: RB.map((c, i) => `<path d="${arc(42 - i * 6.2, 50, 70)}" fill="none" stroke="${c}" stroke-width="6.6"/>`).join('') +
+    puffs([[10, 72, 9], [20, 68, 10], [28, 74, 8]], '#fff') + puffs([[90, 72, 9], [80, 68, 10], [72, 74, 8]], '#fff'),
+  porco: `<path d="M27 34L23 12L43 23Z" fill="#FF9EBB" ${S}/><path d="M73 34L77 12L57 23Z" fill="#FF9EBB" ${S}/>
+    <circle cx="50" cy="54" r="32" fill="#FFB5C8" ${S}/><ellipse cx="50" cy="63" rx="14" ry="10" fill="#FF8FAE" ${S}/>
+    <ellipse cx="45" cy="63" rx="2.6" ry="3.6" fill="#9C4060"/><ellipse cx="55" cy="63" rx="2.6" ry="3.6" fill="#9C4060"/>${eye(38, 46)}${eye(62, 46)}${cheek(28, 62)}${cheek(72, 62)}`,
+  gato: `<path d="M25 40L27 11L47 26Z" fill="#FFA94D" ${S}/><path d="M75 40L73 11L53 26Z" fill="#FFA94D" ${S}/>
+    <path d="M30 31L31 19L40 27Z" fill="#FFB5C8"/><path d="M70 31L69 19L60 27Z" fill="#FFB5C8"/>
+    <circle cx="50" cy="55" r="30" fill="#FFA94D" ${S}/><path d="M44 27L46 35M50 26V35M56 27L54 35" fill="none" ${S}/>
+    <path d="M46 61H54L50 66Z" fill="#FF6F91" ${S}/><path d="M50 66Q46 72 42 69M50 66Q54 72 58 69M34 62H17M34 67L19 72M66 62H83M66 67L81 72" fill="none" ${S}/>${eye(39, 51)}${eye(61, 51)}`,
+  pato: `<path d="M47 24Q42 11 49 9Q52 16 57 13Q57 22 53 25Z" fill="#FFD21F" ${S}/><circle cx="50" cy="53" r="30" fill="#FFD21F" ${S}/>
+    <ellipse cx="50" cy="67" rx="19" ry="8.5" fill="#FF8A1F" ${S}/><path d="M33 67H67" fill="none" ${S}/>${eye(40, 47)}${eye(60, 47)}${cheek(27, 58)}${cheek(73, 58)}`,
+  sapo: `<circle cx="31" cy="31" r="14" fill="#4CC45B" ${S}/><circle cx="69" cy="31" r="14" fill="#4CC45B" ${S}/>
+    <ellipse cx="50" cy="59" rx="37" ry="27" fill="#4CC45B" ${S}/><circle cx="31" cy="31" r="14" fill="#4CC45B"/><circle cx="69" cy="31" r="14" fill="#4CC45B"/>
+    <circle cx="31" cy="30" r="8.5" fill="#fff" ${S}/><circle cx="69" cy="30" r="8.5" fill="#fff" ${S}/>${eye(32, 31)}${eye(68, 31)}
+    <circle cx="46" cy="51" r="1.7" fill="#2B2320"/><circle cx="54" cy="51" r="1.7" fill="#2B2320"/>
+    <path d="M27 61Q50 82 73 61" fill="none" ${S}/>${cheek(21, 64)}${cheek(79, 64)}`
+};
+const STAMP_IDS = Object.keys(STAMPS);
+// transforma o SVG do carimbo numa lista de formas para desenhar direto no canvas
+function parseStamp(markup){
+  const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${markup}</svg>`, 'image/svg+xml');
+  const ops = [];
+  doc.documentElement.querySelectorAll('path,circle,ellipse').forEach(el => {
+    const g = n => parseFloat(el.getAttribute(n) || '0');
+    let p;
+    if (el.tagName === 'path') p = new Path2D(el.getAttribute('d'));
+    else {
+      p = new Path2D();
+      if (el.tagName === 'circle') p.arc(g('cx'), g('cy'), g('r'), 0, Math.PI * 2);
+      else { const m = /rotate\(([-\d.]+)/.exec(el.getAttribute('transform') || ''); p.ellipse(g('cx'), g('cy'), g('rx'), g('ry'), m ? +m[1] * Math.PI / 180 : 0, 0, Math.PI * 2); }
+    }
+    ops.push({p, fill:el.getAttribute('fill') || '#000', stroke:el.getAttribute('stroke'), sw:g('stroke-width') || 1,
+              op:el.hasAttribute('opacity') ? g('opacity') : 1});
+  });
+  return ops;
+}
+const STAMP_OPS = {};
+STAMP_IDS.forEach(id => { STAMP_OPS[id] = parseStamp(STAMPS[id]); });
+function drawStamp(c, id, it){
+  c.save();
+  c.translate(it.x, it.y); c.rotate(it.rot); const k = it.s / 100; c.scale(k, k); c.translate(-50, -50);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  for (const o of STAMP_OPS[id]){
+    c.globalAlpha = o.op;
+    if (o.fill !== 'none'){ c.fillStyle = o.fill === '@C1' ? it.c : o.fill; c.fill(o.p); }
+    if (o.stroke){ c.strokeStyle = o.stroke; c.lineWidth = o.sw; c.stroke(o.p); }
+  }
+  c.restore();
+}
+const stampSvg = (id, col) => `<svg viewBox="0 0 100 100">${STAMPS[id].replaceAll('@C1', col)}</svg>`;
+
+/* ---------- ícones das ferramentas ---------- */
+const TOOL_ICONS = {
+  pen: `<svg viewBox="0 0 48 48"><g transform="rotate(40 24 24)"><rect x="18" y="4" width="12" height="28" rx="2" fill="#FFD21F" stroke="#2B2320" stroke-width="2.4"/><path d="M18 32h12l-6 11z" fill="#F4C99B" stroke="#2B2320" stroke-width="2.4" stroke-linejoin="round"/><path d="M22 39.5h4l-2 3.5z" fill="#2B2320"/><rect x="18" y="4" width="12" height="6" rx="2" fill="#FF8FB1" stroke="#2B2320" stroke-width="2.4"/></g></svg>`,
+  magic: `<svg viewBox="0 0 48 48"><path d="M9 41L29 21" stroke="#2B2320" stroke-width="6" stroke-linecap="round"/><path d="M9 41L17 33" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="${starD(33, 15, 12, 5.2)}" fill="#FFD21F" stroke="#2B2320" stroke-width="2.4" stroke-linejoin="round"/><path d="M42 30l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z" fill="#FF6FB1"/><path d="M17 8l1.2 2.4 2.4 1.2-2.4 1.2-1.2 2.4-1.2-2.4-2.4-1.2 2.4-1.2z" fill="#2F7CF6"/></svg>`,
+  fill: `<svg viewBox="0 0 48 48"><path d="M30 34c0 4 3 7 6 7s5-3 5-6c0-4-5-9-5-9s-6 4-6 8z" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.4"/><g transform="rotate(-25 20 26)"><path d="M8 18h24l-3 20a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="#2F7CF6" stroke="#2B2320" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="20" cy="18" rx="12" ry="3.5" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.4"/><path d="M11 18Q20 4 29 18" fill="none" stroke="#2B2320" stroke-width="2.4"/></g></svg>`,
+  eraser: `<svg viewBox="0 0 48 48"><g transform="rotate(-35 24 24)"><rect x="7" y="15" width="34" height="18" rx="5" fill="#FF8FB1"/><path d="M12 15h8v18h-8a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" fill="#5B8DEF"/></g></svg>`
+};
+const previewColor = () => state.color === 'rainbow' ? '#FF6FB1' : state.color;
+
+/* ---------- interface ---------- */
 function syncUI(){
   document.querySelectorAll('[data-c]').forEach(b =>
-    b.setAttribute('aria-pressed', String(state.tool === 'pen' && b.dataset.c === state.color)));
+    b.setAttribute('aria-pressed', String(state.tool !== 'eraser' && b.dataset.c === state.color)));
   document.querySelectorAll('.size').forEach(b =>
     b.setAttribute('aria-pressed', String(+b.dataset.i === state.size)));
-  $('#eraser').setAttribute('aria-pressed', String(state.tool === 'eraser'));
   document.documentElement.style.setProperty('--cur', state.color === 'rainbow' ? RB_GRAD : state.color);
+  $('#kitBtn').innerHTML = state.tool === 'stamp' ? stampSvg(state.stamp, previewColor()) : TOOL_ICONS[state.tool];
 }
 function wiggle(el){ el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); }
 function poof(){ board.classList.remove('poof'); void board.offsetWidth; board.classList.add('poof'); }
 
 $('#palette').addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
-  e.preventDefault(); state.color = b.dataset.c; state.tool = 'pen'; syncUI();
+  e.preventDefault(); state.color = b.dataset.c;
+  if (state.tool === 'eraser') state.tool = 'pen';
+  syncUI();
 });
 document.querySelectorAll('.size').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault(); state.size = +b.dataset.i; syncUI();
 }));
-$('#eraser').addEventListener('pointerdown', e => {
-  e.preventDefault(); state.tool = state.tool === 'eraser' ? 'pen' : 'eraser'; syncUI();
+
+/* estojo */
+const kit = $('#kit');
+function renderKit(){
+  const pc = previewColor();
+  const tools = [['pen', 'Lápis'], ['magic', 'Pincel mágico'], ['fill', 'Balde de tinta'], ['eraser', 'Borracha']];
+  $('#kitGrid').innerHTML =
+    tools.map(([t, n]) => `<button class="card" data-tool="${t}" aria-label="${n}" aria-pressed="${state.tool === t}">${TOOL_ICONS[t]}</button>`).join('') +
+    '<div class="rowsep"></div>' +
+    STAMP_IDS.map(id => `<button class="card" data-stamp="${id}" aria-label="Carimbo ${id}" aria-pressed="${state.tool === 'stamp' && state.stamp === id}">${stampSvg(id, pc)}</button>`).join('');
+}
+$('#kitBtn').addEventListener('pointerdown', e => { e.preventDefault(); renderKit(); kit.hidden = false; });
+$('#kitGrid').addEventListener('click', e => {
+  const b = e.target.closest('.card'); if (!b) return;
+  if (b.dataset.tool) state.tool = b.dataset.tool;
+  else { state.tool = 'stamp'; state.stamp = b.dataset.stamp; }
+  kit.hidden = true; syncUI();
 });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { b.closest('.sheet').hidden = true; }));
+
+/* ---------- som ---------- */
+let ac = null, master = null;
+function audio(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC(); master = ac.createGain(); master.gain.value = 0.7; master.connect(ac.destination);
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+function sweep(type, f0, f1, dur, vol, delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .6);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+const sndStamp = () => sweep('sine', 520, 1150, 0.16, 0.35);
+const sndFill = () => sweep('sine', 760, 230, 0.3, 0.42);
+const sndMagic = () => { sweep('triangle', 1568, 1568, 0.25, 0.14); sweep('triangle', 2093, 2093, 0.3, 0.1, 0.06); };
 
 /* ---------- páginas para colorir (desenhos originais, área 200x200) ---------- */
-const r1 = v => Math.round(v * 10) / 10;
 const pt = (cx, cy, r, a) => `${r1(cx + r * Math.cos(a))} ${r1(cy + r * Math.sin(a))}`;
 const C = (cx, cy, r) => `M${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}Z`;
 const E = (cx, cy, rx, ry) => `M${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}Z`;
 const cloud = (x, y) => `M${x - 32} ${y + 12}A12 12 0 0 1 ${x - 22} ${y - 6}A16 16 0 0 1 ${x + 4} ${y - 12}A14 14 0 0 1 ${x + 24} ${y - 2}A10 10 0 0 1 ${x + 32} ${y + 12}Z`;
+const knot = (x, yb) => `M${x - 5} ${yb + 7}L${x} ${yb}L${x + 5} ${yb + 7}Z`;
 
 function sun(){
   let d = C(100, 100, 46);
@@ -183,16 +316,32 @@ const PAGES = [
   {id:'borboleta', d: E(100, 105, 8, 38) + C(100, 58, 9) + 'M96 51Q86 31 76 26M104 51Q114 31 124 26M92 88C62 36 18 46 26 88C30 108 66 112 92 102ZM108 88C138 36 182 46 174 88C170 108 134 112 108 102ZM92 110C62 110 38 136 52 158C66 172 88 148 92 126ZM108 110C138 110 162 136 148 158C134 172 112 148 108 126Z' + C(56, 78, 9) + C(144, 78, 9) + C(66, 140, 6) + C(134, 140, 6)},
   {id:'gato', d: C(100, 112, 58) + 'M52.5 78.7L52 30L80.2 57.5M147.5 78.7L148 30L119.8 57.5' + E(78, 102, 9, 12) + E(122, 102, 9, 12) + 'M92 124H108L100 134ZM100 134Q96 146 84 142M100 134Q104 146 116 142M70 128H36M70 136L38 147M130 128H164M130 136L162 147'},
   {id:'carro', d:'M28 136V114Q30 102 44 100L66 98L84 70H130L150 98L164 100Q178 103 178 118V136H168A24 24 0 0 0 120 136H88A24 24 0 0 0 40 136ZM90 78H124L140 98H76ZM107 78V98M14 158H186' + C(64, 138, 20) + C(144, 138, 20) + C(64, 138, 7) + C(144, 138, 7)},
-  {id:'arco-iris', d: rainbow()}
+  {id:'arco-iris', d: rainbow()},
+  {id:'baloes', d: E(50, 58, 24, 30) + E(100, 48, 24, 30) + E(150, 58, 24, 30) + knot(50, 88) + knot(100, 78) + knot(150, 88) +
+     'M50 95Q62 140 98 182M100 85Q94 135 100 182M150 95Q138 140 102 182M88 178Q100 170 112 178Q100 192 88 178Z'},
+  {id:'sorvete', d:'M68 104L100 186L132 104ZM78 130H122M88 156H112M64 100A37 37 0 1 1 136 100Q132 112 124 104Q116 114 108 104Q100 116 92 104Q84 114 76 104Q68 112 64 100Z' + C(100, 46, 9) +
+     'M100 37Q104 27 113 25M82 74L88 70M110 68L116 72M95 86L101 84M118 86L121 81M78 90L83 93'},
+  {id:'foguete', d:'M100 20Q131 50 131 110V150H69V110Q69 50 100 20ZM69 118L45 150V170L69 150ZM131 118L155 150V170L131 150ZM80 150Q84 172 100 188Q116 172 120 150M90 150Q92 165 100 174Q108 165 110 150' +
+     C(100, 80, 15) + starD(36, 50, 12, 5) + starD(166, 42, 10, 4.3) + starD(162, 104, 8, 3.5)},
+  {id:'dinossauro', d:'M66 110Q60 90 58 72Q46 66 44 56Q44 40 62 38Q80 36 86 50Q90 70 94 92Q122 78 152 98Q172 110 192 104Q178 128 152 134L152 160H134L132 140Q116 144 102 140L102 160H84L84 136Q68 128 66 110Z' +
+     C(60, 50, 4) + C(112, 106, 7) + C(134, 113, 6) + C(121, 125, 5) + 'M46 60Q52 64 58 61M14 160H196'},
+  {id:'tartaruga', d:'M40 130Q46 60 100 58Q154 60 160 130ZM88 84H112L122 104L112 124H88L78 104ZM88 84L76 66M112 84L124 66M78 104H44M122 104H156M88 124L84 130M112 124L116 130' +
+     'M160 118Q172 96 186 108Q192 124 176 130Q166 132 160 126M54 130L50 152H70L72 130M128 130L130 152H150L146 130M40 124L24 132H40' + C(176, 112, 3) + 'M174 122Q179 125 184 121'},
+  {id:'bolo', d: E(100, 170, 76, 10) + 'M40 162V122H160V162ZM58 122V88H142V122M58 98Q66 108 74 98Q82 108 90 98Q98 108 106 98Q114 108 122 98Q130 108 142 98M78 88V62H88V88M112 88V62H122V88M83 56Q76 48 83 38Q90 48 83 56ZM117 56Q110 48 117 38Q124 48 117 56Z' +
+     C(62, 142, 6) + C(100, 142, 6) + C(138, 142, 6)},
+  {id:'barco', d:'M30 120H170L150 152H50ZM100 120V30M104 34V112H156ZM96 44V112H56ZM100 30V16L116 22L100 28M8 168Q24 156 40 168Q56 180 72 168Q88 156 104 168Q120 180 136 168Q152 156 168 168Q184 180 194 170' +
+     C(72, 136, 6) + C(100, 136, 6) + C(128, 136, 6) + cloud(40, 40)},
+  {id:'joaninha', d: C(100, 116, 56) + 'M76 66Q76 36 100 36Q124 36 124 66M100 60V172M90 40Q84 22 76 20M110 40Q116 22 124 20' + C(76, 18, 4) + C(124, 18, 4) +
+     C(76, 96, 10) + C(124, 96, 10) + C(72, 132, 9) + C(128, 132, 9) + C(87, 158, 7) + C(113, 158, 7) + C(91, 52, 4) + C(109, 52, 4) +
+     'M46 100L30 92M44 124L26 124M48 148L32 158M154 100L170 92M156 124L174 124M152 148L168 158'},
+  {id:'coroa', d:'M40 150V80L70 112L100 60L130 112L160 80V150ZM40 128H160M100 88L109 102L100 116L91 102Z' + C(40, 71, 8) + C(100, 51, 8) + C(160, 71, 8) + C(68, 140, 6) + C(132, 140, 6) + C(100, 140, 6)}
 ];
 PAGES.forEach(p => { p.path = new Path2D(p.d); });
-
 const thumb = d => `<svg viewBox="0 0 200 200"><path d="${d}" fill="none" stroke="#2b2320" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 $('#grid').innerHTML = `<button class="card blank" data-p="" aria-label="Folha em branco"></button>` +
   PAGES.map(p => `<button class="card" data-p="${p.id}" aria-label="${p.id}">${thumb(p.d)}</button>`).join('');
 
 let page = null, pageT = null;   // desenho atual e sua posição na folha (fixa até trocar)
-
 function drawLines(){
   lctx.setTransform(1, 0, 0, 1, 0, 0);
   lctx.clearRect(0, 0, lines.width, lines.height);
@@ -206,15 +355,15 @@ function fitPage(){
   return {s, x:(W - 200 * s) / 2, y:(H - 200 * s) / 2};
 }
 
-/* ---------- desenho ---------- */
+/* ---------- folha ---------- */
 let W = 0, H = 0, rect = {left:0, top:0};
 const SIDE = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
-const base = document.createElement('canvas');           // traços antigos "assados"
+const base = document.createElement('canvas');           // ações antigas "assadas"
 base.width = base.height = Math.ceil(SIDE * dpr);
 const bctx = base.getContext('2d');
 let baseDirty = false;
-const MAX_UNDO = 40;
-const actions = [];           // traços que ainda podem ser desfeitos
+const MAX_UNDO = 40, MAX_FILLS = 6;
+const actions = [];           // ações que ainda podem ser desfeitas
 const active = new Map();     // dedos/caneta desenhando agora
 let lastCleared = null;       // para desfazer um "apagar tudo"
 let hue = Math.random() * 360;
@@ -223,34 +372,56 @@ let lastPenTime = -1e9;
 const mid = (a, b) => ({x:(a.x + b.x) / 2, y:(a.y + b.y) / 2});
 const colorOf = (s, p) => s.tool === 'eraser' ? '#fff' : s.rainbow ? `hsl(${r1(p.h)},92%,54%)` : s.color;
 function prep(c){ c.lineCap = 'round'; c.lineJoin = 'round'; }
+function paint(c, s, build, col, width){
+  if (s.tool === 'magic'){                          // brilho em volta + linha de luz no meio
+    c.save(); c.shadowColor = col; c.shadowBlur = width * 1.1 * dpr;
+    c.strokeStyle = col; c.lineWidth = width; c.beginPath(); build(); c.stroke(); c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.72)'; c.lineWidth = width * .28; c.beginPath(); build(); c.stroke();
+  } else { c.strokeStyle = col; c.lineWidth = width; c.beginPath(); build(); c.stroke(); }
+}
 function drawDot(c, s){
-  const p = s.pts[0]; c.fillStyle = colorOf(s, p);
-  c.beginPath(); c.arc(p.x, p.y, p.w / 2, 0, Math.PI * 2); c.fill();
+  const p = s.pts[0], col = colorOf(s, p);
+  c.save();
+  if (s.tool === 'magic'){ c.shadowColor = col; c.shadowBlur = p.w * 1.1 * dpr; }
+  c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, p.w / 2, 0, Math.PI * 2); c.fill();
+  c.restore();
 }
 function drawSeg(c, s, i){
   const P = s.pts, a = P[i - 1], b = P[i];
   const p0 = i >= 2 ? mid(P[i - 2], a) : a, p1 = mid(a, b);
-  c.strokeStyle = colorOf(s, a); c.lineWidth = (a.w + b.w) / 2;
-  c.beginPath(); c.moveTo(p0.x, p0.y); c.quadraticCurveTo(a.x, a.y, p1.x, p1.y); c.stroke();
+  paint(c, s, () => { c.moveTo(p0.x, p0.y); c.quadraticCurveTo(a.x, a.y, p1.x, p1.y); }, colorOf(s, a), (a.w + b.w) / 2);
 }
 function drawTail(c, s){
   const n = s.pts.length; if (n < 2) return;
   const a = s.pts[n - 2], b = s.pts[n - 1], m = mid(a, b);
-  c.strokeStyle = colorOf(s, b); c.lineWidth = b.w;
-  c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(b.x, b.y); c.stroke();
+  paint(c, s, () => { c.moveTo(m.x, m.y); c.lineTo(b.x, b.y); }, colorOf(s, b), b.w);
+}
+function sparkle(c, sp){
+  c.save(); c.translate(sp.x, sp.y); c.rotate(sp.rot); c.fillStyle = sp.c;
+  const r = sp.r, q = r * .2;
+  c.beginPath(); c.moveTo(0, -r);
+  c.quadraticCurveTo(q, -q, r, 0); c.quadraticCurveTo(q, q, 0, r);
+  c.quadraticCurveTo(-q, q, -r, 0); c.quadraticCurveTo(-q, -q, 0, -r); c.fill();
+  c.restore();
 }
 function drawStroke(c, s){
   prep(c); drawDot(c, s);
   for (let i = 1; i < s.pts.length; i++) drawSeg(c, s, i);
   if (s.done) drawTail(c, s);
+  if (s.sp) for (const sp of s.sp) sparkle(c, sp);
+}
+function drawAction(c, a){
+  if (a.tool === 'fill'){ c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(a.canvas, a.x, a.y); c.restore(); }
+  else if (a.tool === 'stamp'){ for (const it of a.items) drawStamp(c, a.stamp, it); }
+  else drawStroke(c, a);
 }
 function redraw(){
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(base, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  for (const s of actions) drawStroke(ctx, s);
-  for (const s of active.values()) drawStroke(ctx, s);
+  for (const a of actions) drawAction(ctx, a);
+  for (const a of active.values()) drawAction(ctx, a);
 }
 function resize(){
   const r = board.getBoundingClientRect();
@@ -261,14 +432,106 @@ function resize(){
 }
 let rzq = 0;
 new ResizeObserver(() => { cancelAnimationFrame(rzq); rzq = requestAnimationFrame(resize); }).observe(board);
-addEventListener('scroll', () => { rect = board.getBoundingClientRect(); });
 
+function bakeOldest(){
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawAction(bctx, actions.shift());
+  baseDirty = true; lastCleared = null;
+}
+function commit(a){
+  actions.push(a);
+  while (actions.length > MAX_UNDO) bakeOldest();
+  while (actions.filter(x => x.tool === 'fill').length > MAX_FILLS) bakeOldest();   // poupa memória do iPad
+}
+
+/* ---------- balde de tinta ---------- */
+function hexRGB(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function floodFill(px, py){
+  const w = cv.width, h = cv.height;
+  const sx = Math.floor(px * dpr), sy = Math.floor(py * dpr);
+  if (sx < 0 || sy < 0 || sx >= w || sy >= h) return null;
+  const img = ctx.getImageData(0, 0, w, h).data;
+  const lin = page ? lctx.getImageData(0, 0, w, h).data : null;
+  const i0 = (sy * w + sx) * 4;
+  if (lin && lin[i0 + 3] > 60) return null;                         // tocou bem em cima do contorno
+  const r0 = img[i0], g0 = img[i0 + 1], b0 = img[i0 + 2];
+  if (state.color !== 'rainbow'){
+    const [r, g, b] = hexRGB(state.color);
+    if (Math.abs(r - r0) + Math.abs(g - g0) + Math.abs(b - b0) < 24) return null;   // já está dessa cor
+  }
+  const TOL = 72;
+  let mask = new Uint8Array(w * h);
+  const ok = p => {
+    if (mask[p]) return false;
+    const q = p * 4;
+    if (lin && lin[q + 3] > 60) return false;
+    return Math.abs(img[q] - r0) + Math.abs(img[q + 1] - g0) + Math.abs(img[q + 2] - b0) <= TOL;
+  };
+  let minX = sx, maxX = sx, minY = sy, maxY = sy;
+  const stack = [sx, sy];
+  while (stack.length){
+    const y = stack.pop(); let x = stack.pop(), p = y * w + x;
+    while (x >= 0 && ok(p)){ x--; p--; }
+    x++; p++;
+    let up = false, down = false;
+    while (x < w && ok(p)){
+      mask[p] = 1;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (y > 0){ if (ok(p - w)){ if (!up){ stack.push(x, y - 1); up = true; } } else up = false; }
+      if (y < h - 1){ if (ok(p + w)){ if (!down){ stack.push(x, y + 1); down = true; } } else down = false; }
+      x++; p++;
+    }
+  }
+  const D = 2;                                                       // cobre a borda suave das linhas
+  const x0 = Math.max(0, minX - D), x1 = Math.min(w - 1, maxX + D), y0 = Math.max(0, minY - D), y1 = Math.min(h - 1, maxY + D);
+  for (let it = 0; it < D; it++){
+    const m2 = mask.slice();
+    for (let y = y0; y <= y1; y++){
+      let p = y * w + x0;
+      for (let x = x0; x <= x1; x++, p++){
+        if (!mask[p] && ((x > 0 && mask[p - 1]) || (x < w - 1 && mask[p + 1]) || (y > 0 && mask[p - w]) || (y < h - 1 && mask[p + w]))) m2[p] = 1;
+      }
+    }
+    mask = m2;
+  }
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const pc = document.createElement('canvas'); pc.width = bw; pc.height = bh;
+  const pctx = pc.getContext('2d'), id = pctx.createImageData(bw, bh), d = id.data;
+  for (let y = 0; y < bh; y++){
+    let p = (y + y0) * w + x0, q = y * bw * 4;
+    for (let x = 0; x < bw; x++, p++, q += 4) if (mask[p]){ d[q] = d[q + 1] = d[q + 2] = 255; d[q + 3] = 255; }
+  }
+  pctx.putImageData(id, 0, 0);
+  pctx.globalCompositeOperation = 'source-in';
+  if (state.color === 'rainbow'){
+    const g = pctx.createLinearGradient(0, 0, bw, bh);
+    RB.forEach((c, i) => g.addColorStop(i / (RB.length - 1), c));
+    pctx.fillStyle = g;
+  } else pctx.fillStyle = state.color;
+  pctx.fillRect(0, 0, bw, bh);
+  return {tool:'fill', canvas:pc, x:x0, y:y0};
+}
+
+/* ---------- carimbos ---------- */
+function stampColor(){
+  if (state.color !== 'rainbow') return state.color;
+  hue = (hue + 47) % 360; return `hsl(${r1(hue)},92%,58%)`;
+}
+function addStampItem(a, x, y){
+  const it = {x, y, s:STAMP_SIZES[a.size] * (0.9 + Math.random() * 0.2), rot:(Math.random() - .5) * .5, c:stampColor()};
+  a.items.push(it);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawStamp(ctx, a.stamp, it);
+  sndStamp();
+}
+
+/* ---------- toque na folha ---------- */
 function makePoint(s, e){
   const x = e.clientX - rect.left, y = e.clientY - rect.top;
   const last = s.pts[s.pts.length - 1];
   let w = SIZES[s.size];
   if (s.tool === 'eraser') w *= 2.4;
-  else if (e.pointerType === 'pen' && e.pressure > 0) w *= 0.45 + e.pressure * 1.1;
+  else if (s.tool === 'magic') w *= 1.25;
+  if (s.tool !== 'eraser' && e.pointerType === 'pen' && e.pressure > 0) w *= 0.45 + e.pressure * 1.1;
   if (last) w = last.w * 0.65 + w * 0.35;
   let h = 0;
   if (s.rainbow){
@@ -277,51 +540,80 @@ function makePoint(s, e){
   }
   return {x, y, w, h};
 }
+function addSparkles(s, p, dist){
+  s.acc += dist;
+  while (s.acc > 11){
+    s.acc -= 11;
+    const white = Math.random() < .4, spread = white ? p.w * .35 : p.w * 1.3;
+    const col = white ? '#fff' : Math.random() < .5 ? '#FFC93C' : s.rainbow ? `hsl(${r1((p.h + Math.random() * 90) % 360)},95%,60%)` : s.color;
+    const sp = {x:p.x + (Math.random() - .5) * 2 * spread, y:p.y + (Math.random() - .5) * 2 * spread,
+                r:(white ? 2 : 3) + Math.random() * 4, rot:Math.random() * Math.PI, c:col};
+    s.sp.push(sp); sparkle(ctx, sp);
+  }
+}
 function cancelTouches(){
   let changed = false;
-  for (const [id, s] of active) if (s.type === 'touch'){ active.delete(id); changed = true; }
+  for (const [id, a] of active) if (a.type === 'touch'){ active.delete(id); changed = true; }
   if (changed) redraw();
 }
-const penActive = () => [...active.values()].some(s => s.type === 'pen');
+const penActive = () => [...active.values()].some(a => a.type === 'pen');
 
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.pointerType === 'touch' && (penActive() || performance.now() - lastPenTime < 600)) return; // ignora a palma
   if (e.pointerType === 'pen'){ lastPenTime = performance.now(); cancelTouches(); }
+  keepAwake();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  if (state.tool === 'fill'){
+    const a = floodFill(x, y);
+    if (a){ commit(a); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(a.canvas, a.x, a.y); sndFill(); }
+    return;
+  }
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-  const s = {tool:state.tool, size:state.size, color:state.color, rainbow:state.tool === 'pen' && state.color === 'rainbow',
-             type:e.pointerType, pts:[], done:false};
+  if (state.tool === 'stamp'){
+    const a = {tool:'stamp', stamp:state.stamp, size:state.size, items:[], type:e.pointerType};
+    active.set(e.pointerId, a);
+    addStampItem(a, x, y);
+    return;
+  }
+  const s = {tool:state.tool, size:state.size, color:state.color === 'rainbow' ? null : state.color,
+             rainbow:state.tool !== 'eraser' && state.color === 'rainbow', type:e.pointerType, pts:[], done:false};
+  if (s.tool === 'magic'){ s.sp = []; s.acc = 0; sndMagic(); }
   s.pts.push(makePoint(s, e));
   active.set(e.pointerId, s);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx); drawDot(ctx, s);
-  keepAwake();
 });
 cv.addEventListener('pointermove', e => {
-  const s = active.get(e.pointerId); if (!s) return;
+  const a = active.get(e.pointerId); if (!a) return;
   e.preventDefault();
   if (e.pointerType === 'pen') lastPenTime = performance.now();
   let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   if (!evs.length) evs = [e];
+  if (a.tool === 'stamp'){                                   // arrastar deixa um rastro de carimbos
+    const last = a.items[a.items.length - 1], x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (Math.hypot(x - last.x, y - last.y) > STAMP_SIZES[a.size] * 0.85) addStampItem(a, x, y);
+    return;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx);
   for (const ev of evs){
-    const last = s.pts[s.pts.length - 1];
-    if (Math.hypot(ev.clientX - rect.left - last.x, ev.clientY - rect.top - last.y) < 1.5) continue;
-    s.pts.push(makePoint(s, ev));
-    drawSeg(ctx, s, s.pts.length - 1);
+    const last = a.pts[a.pts.length - 1];
+    const dist = Math.hypot(ev.clientX - rect.left - last.x, ev.clientY - rect.top - last.y);
+    if (dist < 1.5) continue;
+    const p = makePoint(a, ev);
+    a.pts.push(p);
+    drawSeg(ctx, a, a.pts.length - 1);
+    if (a.tool === 'magic') addSparkles(a, p, dist);
   }
 });
 function endStroke(e){
   if (e.pointerType === 'pen') lastPenTime = performance.now();
-  const s = active.get(e.pointerId); if (!s) return;
+  const a = active.get(e.pointerId); if (!a) return;
   active.delete(e.pointerId);
-  s.done = true;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx); drawTail(ctx, s);
-  actions.push(s);
-  while (actions.length > MAX_UNDO){
-    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawStroke(bctx, actions.shift());
-    baseDirty = true; lastCleared = null;
+  if (a.tool !== 'stamp'){
+    a.done = true;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); prep(ctx); drawTail(ctx, a);
   }
+  commit(a);
 }
 cv.addEventListener('pointerup', endStroke);
 cv.addEventListener('pointercancel', endStroke);
@@ -383,7 +675,6 @@ clearBtn.addEventListener('pointercancel', holdEnd);
 /* ---------- escolher página ---------- */
 const sheet = $('#sheet');
 $('#pagesBtn').addEventListener('pointerdown', e => { e.preventDefault(); sheet.hidden = false; });
-$('#closeSheet').addEventListener('click', () => { sheet.hidden = true; });
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   const next = PAGES.find(p => p.id === b.dataset.p) || null;
@@ -394,13 +685,19 @@ $('#grid').addEventListener('click', e => {
   redraw(); drawLines(); poof();
 });
 
+/* ---------- casinha ---------- */
+$('#home').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
+  else location.href = 'index.html';
+});
+
 /* ---------- travas: sem zoom, sem rolagem, sem menu, tela sempre acesa ---------- */
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
 document.addEventListener('selectstart', e => e.preventDefault());
-
 let wake = null, wakeBusy = false;
 async function keepAwake(){
   if (wake || wakeBusy || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
@@ -410,12 +707,6 @@ async function keepAwake(){
   wakeBusy = false;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
-
-$('#home').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
-  else location.href = 'index.html';
-});
 
 syncUI();
 resize();

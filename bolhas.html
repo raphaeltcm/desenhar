@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6EC6F5">
 <title>Bolhas</title>
-<meta name="claude:search" content="Brincadeira de bolhas de sabão para criança pequena no iPad. Bolhas coloridas sobem pela tela e estouram com um toque, com som de plop e respingos; às vezes aparece uma bolha arco-íris especial. Tocar no vazio solta uma bolha nova.">
+<meta name="claude:search" content="Brincadeira de bolhas de sabão para criança pequena no iPad. Bolhas coloridas sobem pela tela e estouram com um toque, com som de plop e respingos; algumas trazem um bichinho ou estrela dentro que sai flutuando, e às vezes aparece uma bolha arco-íris. Segurar o dedo no vazio enche uma bolha que cresce até soltar.">
 <style>
 /* VOICE: calmo e mágico; nada para ler.
    IDEA: bolhas de sabão subindo num céu de fim de tarde.
-   PICTURE: a tela inteira é o céu; as bolhas são a única coisa nele.
+   PICTURE: a tela inteira é o céu; as bolhas (algumas com surpresa dentro) são a única coisa nele.
    COLOUR and TYPE: céu azul que vira lavanda; bolhas brancas transparentes com brilho de arco-íris.
    LAYOUT: tela cheia; só uma casinha no canto para voltar. */
 :root{color-scheme:light}
@@ -37,12 +37,67 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
 let W = 0, H = 0;
 const RB = ['#E8333A','#FF8A1F','#FFD21F','#2DB84B','#2F7CF6','#8E4FE0'];
+const r1 = v => Math.round(v * 10) / 10;
 
 function resize(){
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
 }
 addEventListener('resize', resize); resize();
+
+/* ---------- surpresas dentro das bolhas (mesmos desenhos dos carimbos, 100x100) ---------- */
+const S = 'stroke="#2B2320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const eye = (x, y, r = 5.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2B2320"/><circle cx="${r1(x + r * .33)}" cy="${r1(y - r * .35)}" r="${r1(r * .33)}" fill="#fff"/>`;
+const cheek = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#FF8FAE" opacity=".55"/>`;
+const starD = (cx, cy, R, r) => {
+  let d = '';
+  for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r : R; d += (k ? 'L' : 'M') + r1(cx + rr * Math.cos(a)) + ' ' + r1(cy + rr * Math.sin(a)); }
+  return d + 'Z';
+};
+const FIGS = {
+  estrela: `<path d="${starD(50, 54, 47, 21)}" fill="#FFD21F" ${S}/>${eye(42, 54, 4.6)}${eye(58, 54, 4.6)}<path d="M43 64Q50 70 57 64" fill="none" ${S}/>`,
+  coracao: `<path d="M50 90C22 68 6 50 10 32C14 15 36 10 50 29C64 10 86 15 90 32C94 50 78 68 50 90Z" fill="#FF6FB1" ${S}/>${eye(39, 45, 4.6)}${eye(61, 45, 4.6)}<path d="M42 57Q50 64 58 57" fill="none" ${S}/>`,
+  porco: `<path d="M27 34L23 12L43 23Z" fill="#FF9EBB" ${S}/><path d="M73 34L77 12L57 23Z" fill="#FF9EBB" ${S}/>
+    <circle cx="50" cy="54" r="32" fill="#FFB5C8" ${S}/><ellipse cx="50" cy="63" rx="14" ry="10" fill="#FF8FAE" ${S}/>
+    <ellipse cx="45" cy="63" rx="2.6" ry="3.6" fill="#9C4060"/><ellipse cx="55" cy="63" rx="2.6" ry="3.6" fill="#9C4060"/>${eye(38, 46)}${eye(62, 46)}${cheek(28, 62)}${cheek(72, 62)}`,
+  gato: `<path d="M25 40L27 11L47 26Z" fill="#FFA94D" ${S}/><path d="M75 40L73 11L53 26Z" fill="#FFA94D" ${S}/>
+    <path d="M30 31L31 19L40 27Z" fill="#FFB5C8"/><path d="M70 31L69 19L60 27Z" fill="#FFB5C8"/>
+    <circle cx="50" cy="55" r="30" fill="#FFA94D" ${S}/><path d="M44 27L46 35M50 26V35M56 27L54 35" fill="none" ${S}/>
+    <path d="M46 61H54L50 66Z" fill="#FF6F91" ${S}/><path d="M50 66Q46 72 42 69M50 66Q54 72 58 69M34 62H17M34 67L19 72M66 62H83M66 67L81 72" fill="none" ${S}/>${eye(39, 51)}${eye(61, 51)}`,
+  pato: `<path d="M47 24Q42 11 49 9Q52 16 57 13Q57 22 53 25Z" fill="#FFD21F" ${S}/><circle cx="50" cy="53" r="30" fill="#FFD21F" ${S}/>
+    <ellipse cx="50" cy="67" rx="19" ry="8.5" fill="#FF8A1F" ${S}/><path d="M33 67H67" fill="none" ${S}/>${eye(40, 47)}${eye(60, 47)}${cheek(27, 58)}${cheek(73, 58)}`,
+  sapo: `<circle cx="31" cy="31" r="14" fill="#4CC45B" ${S}/><circle cx="69" cy="31" r="14" fill="#4CC45B" ${S}/>
+    <ellipse cx="50" cy="59" rx="37" ry="27" fill="#4CC45B" ${S}/><circle cx="31" cy="31" r="14" fill="#4CC45B"/><circle cx="69" cy="31" r="14" fill="#4CC45B"/>
+    <circle cx="31" cy="30" r="8.5" fill="#fff" ${S}/><circle cx="69" cy="30" r="8.5" fill="#fff" ${S}/>${eye(32, 31)}${eye(68, 31)}
+    <circle cx="46" cy="51" r="1.7" fill="#2B2320"/><circle cx="54" cy="51" r="1.7" fill="#2B2320"/>
+    <path d="M27 61Q50 82 73 61" fill="none" ${S}/>${cheek(21, 64)}${cheek(79, 64)}`
+};
+const FIG_IDS = Object.keys(FIGS);
+const randFig = () => FIG_IDS[Math.floor(Math.random() * FIG_IDS.length)];
+function parseFig(markup){                 // SVG -> formas para o canvas
+  const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${markup}</svg>`, 'image/svg+xml');
+  const ops = [];
+  doc.documentElement.querySelectorAll('path,circle,ellipse').forEach(el => {
+    const g = n => parseFloat(el.getAttribute(n) || '0');
+    let p;
+    if (el.tagName === 'path') p = new Path2D(el.getAttribute('d'));
+    else { p = new Path2D(); if (el.tagName === 'circle') p.arc(g('cx'), g('cy'), g('r'), 0, Math.PI * 2); else p.ellipse(g('cx'), g('cy'), g('rx'), g('ry'), 0, 0, Math.PI * 2); }
+    ops.push({p, fill:el.getAttribute('fill') || '#000', stroke:el.getAttribute('stroke'), sw:g('stroke-width') || 1, op:el.hasAttribute('opacity') ? g('opacity') : 1});
+  });
+  return ops;
+}
+const FIG_OPS = {};
+FIG_IDS.forEach(id => { FIG_OPS[id] = parseFig(FIGS[id]); });
+function drawFig(id, x, y, size, rot, alpha){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); const k = size / 100; ctx.scale(k, k); ctx.translate(-50, -50);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const o of FIG_OPS[id]){
+    ctx.globalAlpha = o.op * alpha;
+    if (o.fill !== 'none'){ ctx.fillStyle = o.fill; ctx.fill(o.p); }
+    if (o.stroke){ ctx.strokeStyle = o.stroke; ctx.lineWidth = o.sw; ctx.stroke(o.p); }
+  }
+  ctx.restore();
+}
 
 /* ---------- som ---------- */
 let ac = null, master = null;
@@ -60,37 +115,57 @@ function audio(){
 try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
 function plop(size){                       // size 0 (pequena) .. 1 (grande)
   const a = audio(); if (!a) return;
-  const t = a.currentTime, f = 320 + (1 - size) * 620;
+  const t = a.currentTime, f = 320 + (1 - Math.min(1, size)) * 620;
   const o = a.createOscillator(), g = a.createGain();
   o.type = 'sine';
   o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.3, t + 0.07);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
 }
-function chime(){
+function notes(list, step, vol, type = 'triangle'){
   const a = audio(); if (!a) return;
-  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-    const t = a.currentTime + i * 0.07, o = a.createOscillator(), g = a.createGain();
-    o.type = 'triangle'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75);
+  list.forEach((f, i) => {
+    const t = a.currentTime + i * step, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.65);
   });
+}
+const chime = () => notes([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.07, 0.3);
+const tada = () => notes([783.99, 1174.66, 1567.98], 0.09, 0.28);
+function growTone(){                       // som que sobe enquanto a bolha enche
+  const a = audio(); if (!a) return null;
+  const o = a.createOscillator(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  o.type = 'sine'; o.frequency.value = 220;
+  lfo.frequency.value = 6; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.07, a.currentTime + 0.08);
+  o.connect(g); g.connect(master); o.start(); lfo.start();
+  return {o, g, lfo};
+}
+function stopTone(t){
+  if (!t || !ac) return;
+  const now = ac.currentTime;
+  t.g.gain.cancelScheduledValues(now); t.g.gain.setValueAtTime(t.g.gain.value, now); t.g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+  t.o.stop(now + 0.15); t.lfo.stop(now + 0.15);
 }
 
 /* ---------- bolhas ---------- */
-const bubbles = [], parts = [];
+const bubbles = [], parts = [], flyers = [];
 let T = 0, spawnAcc = 0;
 const unit = () => Math.min(W, H);
-const rMin = () => unit() * 0.045, rMax = () => unit() * 0.11;
+const rMin = () => unit() * 0.045, rMax = () => unit() * 0.11, rHold = () => unit() * 0.24;
 
-function spawn(x, y, r, rainbow){
-  bubbles.push({x, y, bx:x, r, g:0, rainbow,
+function spawn(x, y, r, rainbow, fig){
+  const b = {x, y, bx:x, r, g:0, rainbow, fig:fig || null,
     vy: -(40 + Math.random() * 45) * unit() / 800,
-    ph: Math.random() * 6.28, amp: 6 + Math.random() * 16, hue: Math.random() * 360});
+    ph: Math.random() * 6.28, amp: 6 + Math.random() * 16, hue: Math.random() * 360};
+  bubbles.push(b); return b;
 }
 function autoSpawn(){
   const r = rMin() + Math.random() * (rMax() - rMin());
-  spawn(r + Math.random() * (W - 2 * r), H + r, r, Math.random() < 0.12);
+  const rainbow = Math.random() < 0.1;
+  const fig = !rainbow && r > (rMin() + rMax()) / 2 && Math.random() < 0.45 ? randFig() : null;   // surpresa nas maiores
+  spawn(r + Math.random() * (W - 2 * r), H + r, r, rainbow, fig);
 }
 for (let i = 0; i < 6; i++){ autoSpawn(); const b = bubbles[i]; b.y = H * (0.3 + Math.random() * 0.7); b.g = 1; }
 
@@ -98,18 +173,22 @@ function pop(i){
   const b = bubbles[i]; bubbles.splice(i, 1);
   const n = b.rainbow ? 26 : 12;
   for (let k = 0; k < n; k++){
-    const a = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 0.8) * b.r * 3.2;
+    const a = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 0.8) * Math.min(b.r, rMax()) * 3.2;
     parts.push({x:b.x + Math.cos(a) * b.r * .8, y:b.y + Math.sin(a) * b.r * .8, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
       life:1, s:2 + Math.random() * (b.rainbow ? 6 : 4),
       c:b.rainbow ? RB[k % RB.length] : `hsla(${(b.hue + k * 20) % 360},90%,92%,1)`});
   }
   parts.push({ring:true, x:b.x, y:b.y, r:b.r, life:1});
-  const size = Math.max(0, Math.min(1, (b.r - rMin()) / (rMax() - rMin())));
-  if (b.rainbow) chime(); else plop(size);
+  if (b.fig){                                       // a surpresa sai flutuando
+    flyers.push({id:b.fig, x:b.x, y:b.y, bx:b.x, s:b.r * 1.25, t:0, life:2.6, ph:Math.random() * 6.28});
+    tada();
+  } else if (b.rainbow) chime();
+  else plop((b.r - rMin()) / (rMax() - rMin()));
 }
 function hitTest(x, y){
   for (let i = bubbles.length - 1; i >= 0; i--){
     const b = bubbles[i];
+    if (b.holder != null) continue;
     if (Math.hypot(x - b.x, y - b.y) < b.r * b.g * 1.15 + 8) return i;
   }
   return -1;
@@ -117,9 +196,10 @@ function hitTest(x, y){
 
 function drawBubble(b){
   const r = b.r * (0.4 + 0.6 * b.g);
+  if (b.fig) drawFig(b.fig, b.x, b.y + Math.sin(T * 2 + b.ph) * r * .05, r * 1.15, Math.sin(T * 1.6 + b.ph) * .15, .95);
   const gr = ctx.createRadialGradient(b.x - r * .3, b.y - r * .35, r * .05, b.x, b.y, r * 1.05);
-  gr.addColorStop(0, 'rgba(255,255,255,.5)');
-  gr.addColorStop(.55, 'rgba(255,255,255,.07)');
+  gr.addColorStop(0, b.fig ? 'rgba(255,255,255,.32)' : 'rgba(255,255,255,.5)');
+  gr.addColorStop(.55, 'rgba(255,255,255,.05)');
   gr.addColorStop(.86, `hsla(${b.hue},95%,80%,.32)`);
   gr.addColorStop(1, `hsla(${(b.hue + 70) % 360},95%,85%,.75)`);
   ctx.fillStyle = gr;
@@ -137,6 +217,7 @@ function drawBubble(b){
   ctx.beginPath(); ctx.arc(b.x - r * .14, b.y - r * .62, r * .05, 0, Math.PI * 2); ctx.fill();
 }
 
+const holds = new Map();      // dedo -> {b, tone}
 let running = true, lastT = performance.now(), raf = 0;
 function frame(now){
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; T += dt;
@@ -145,9 +226,15 @@ function frame(now){
   for (let i = bubbles.length - 1; i >= 0; i--){
     const b = bubbles[i];
     b.g = Math.min(1, b.g + dt * 3);
+    b.hue = (b.hue + dt * 40) % 360;
+    if (b.holder != null){                          // enchendo debaixo do dedo
+      b.r = Math.min(rHold(), b.r + unit() * 0.085 * dt);
+      const h = holds.get(b.holder);
+      if (h && h.tone) h.tone.o.frequency.setTargetAtTime(220 + (b.r / rHold()) * 520, ac.currentTime, 0.05);
+      continue;
+    }
     b.y += b.vy * dt;
     b.x = b.bx + Math.sin(T * 1.3 + b.ph) * b.amp;
-    b.hue = (b.hue + dt * 40) % 360;
     if (b.y < -b.r * 1.2) bubbles.splice(i, 1);
   }
   for (let i = parts.length - 1; i >= 0; i--){
@@ -155,6 +242,13 @@ function frame(now){
     p.life -= dt * (p.ring ? 2.6 : 1.7);
     if (p.life <= 0){ parts.splice(i, 1); continue; }
     if (!p.ring){ p.vx *= 0.96; p.vy = p.vy * 0.96 + 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  }
+  for (let i = flyers.length - 1; i >= 0; i--){
+    const f = flyers[i];
+    f.t += dt; f.life -= dt;
+    if (f.life <= 0){ flyers.splice(i, 1); continue; }
+    f.y -= unit() * 0.07 * dt;
+    f.x = f.bx + Math.sin(f.t * 3 + f.ph) * unit() * 0.02;
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
@@ -169,6 +263,10 @@ function frame(now){
     }
   }
   ctx.globalAlpha = 1;
+  for (const f of flyers){
+    const pop = f.t < 0.25 ? 0.7 + (f.t / 0.25) * 0.55 : 1.25 - Math.min(0.1, (f.t - 0.25) * 0.4);
+    drawFig(f.id, f.x, f.y, f.s * pop, Math.sin(f.t * 5 + f.ph) * .22, Math.min(1, f.life / 0.7));
+  }
   if (running) raf = requestAnimationFrame(frame);
 }
 function start(){ if (running) return; running = true; lastT = performance.now(); raf = requestAnimationFrame(frame); }
@@ -179,31 +277,48 @@ raf = requestAnimationFrame(frame);
 const down = new Set();
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audio(); down.add(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const i = hitTest(e.clientX, e.clientY);
-  if (i >= 0) pop(i);
-  else if (bubbles.length < 30){                    // tocou no vazio: nasce uma bolha ali
-    spawn(e.clientX, e.clientY, rMin() * (0.8 + Math.random() * 0.6), Math.random() < 0.08);
-    plop(1);
-  }
+  if (i >= 0){ pop(i); return; }
+  if (bubbles.length >= 30) return;
+  // tocou no vazio: nasce uma bolha ali, que cresce enquanto o dedo fica parado
+  const b = spawn(e.clientX, e.clientY, rMin() * 0.7, Math.random() < 0.08, null);
+  if (!b.rainbow && Math.random() < 0.5) b.fig = randFig();
+  b.g = 1; b.holder = e.pointerId;
+  holds.set(e.pointerId, {b, tone:growTone()});
 });
 cv.addEventListener('pointermove', e => {
   if (!down.has(e.pointerId)) return;
+  const h = holds.get(e.pointerId);
+  if (h){ h.b.x = h.b.bx = e.clientX; h.b.y = e.clientY; return; }    // a bolha acompanha o dedo
   const i = hitTest(e.clientX, e.clientY);
   if (i >= 0 && bubbles[i].g > 0.9) pop(i);         // arrastar o dedo estoura as bolhas
 });
-['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => down.delete(e.pointerId)));
+function release(e){
+  down.delete(e.pointerId);
+  const h = holds.get(e.pointerId); if (!h) return;
+  holds.delete(e.pointerId);
+  stopTone(h.tone);
+  const b = h.b; b.holder = null; b.bx = b.x;
+  b.vy = -(34 + Math.random() * 30) * unit() / 800;  // solta e sobe flutuando
+  if (b.r < rMin() * 1.25 && b.fig) b.fig = null;    // muito pequena para ter surpresa
+  plop(1 - (b.r - rMin()) / (rHold() - rMin()));
+}
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', release);
 
+function releaseAll(){ for (const id of [...holds.keys()]) release({pointerId:id}); }
 document.getElementById('home').addEventListener('pointerdown', e => {
-  e.preventDefault();
+  e.preventDefault(); releaseAll();
   if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
   else location.href = 'index.html';
 });
 let shown = true;
 addEventListener('message', e => {
-  if (e.data && e.data.type === 'hidden'){ shown = false; stop(); }
+  if (e.data && e.data.type === 'hidden'){ shown = false; releaseAll(); stop(); }
   if (e.data && e.data.type === 'shown'){ shown = true; start(); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (shown) start(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden){ releaseAll(); stop(); } else if (shown) start(); });
 
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});

@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FFF4E4">
 <title>Piano de bichinhos</title>
-<meta name="claude:search" content="Xilofone colorido de oito teclas para criança pequena no iPad, cada tecla com um bichinho desenhado: vaca, porco, cachorro, gato, pato, ovelha, sapo e leão. Tocar faz a nota soar e o bicho pular; arrastar o dedo faz uma escala. Um modo para adultos permite gravar a própria voz como som de cada bicho.">
+<meta name="claude:search" content="Xilofone colorido de oito teclas para criança pequena no iPad, cada tecla com um bichinho desenhado: vaca, porco, cachorro, gato, pato, ovelha, sapo e leão. Tocar faz a nota soar e o bicho pular; arrastar o dedo faz uma escala. No modo siga a luz, a tecla da próxima nota brilha para tocar músicas tradicionais, e um papagaio repete o que a criança tocou. Um modo para adultos permite gravar a própria voz como som de cada bicho.">
 <style>
 /* VOICE: brinquedo de madeira alegre; nada para a criança ler.
    IDEA: um xilofone de brinquedo com uma fazendinha em cima.
@@ -37,9 +37,33 @@ body.parent #banner{display:flex}
 body.parent #parentBtn{display:none}
 #msg{flex:1}
 #done{background:var(--ink);color:#fff;border-radius:16px;padding:12px 22px;font-weight:600;min-height:48px}
+.left{display:flex;align-items:center;gap:14px}
+body.parent .play{display:none}
+.round svg.big{width:70%;height:70%}
+.ic-stop{display:none}
+body.song #songBtn .ic-music{display:none}
+body.song #songBtn .ic-stop{display:block}
+body.song #songBtn{box-shadow:0 0 0 4px #E5484D,0 3px 8px rgba(0,0,0,.13)}
+#parrot .waves{opacity:0}
+#parrot.talk .waves{opacity:1}
+#parrot.talk svg{animation:talk .28s ease-in-out infinite alternate}
+@keyframes talk{to{transform:rotate(-8deg) scale(1.08)}}
+.wiggle{animation:wig .45s ease}
+@keyframes wig{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(4deg)}}
 </style>
 <div class="top">
+  <div class="left">
   <button class="round" id="home" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
+  <button class="round play" id="songBtn" aria-label="Tocar uma música">
+    <svg class="big ic-music" viewBox="0 0 48 48"><path d="M17 34V12l20-5v22" fill="none" stroke="#2B2320" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="12" cy="35" rx="7" ry="5.5" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.4"/><ellipse cx="32" cy="30" rx="7" ry="5.5" fill="#2F7CF6" stroke="#2B2320" stroke-width="2.4"/><path d="M17 17l20-5" stroke="#2B2320" stroke-width="3.5"/></svg>
+    <svg class="ic-stop" viewBox="0 0 48 48"><rect x="11" y="11" width="26" height="26" rx="6" fill="#E5484D"/></svg>
+  </button>
+  <button class="round play" id="parrot" aria-label="Papagaio: repete o que você tocou"><svg class="big" viewBox="0 0 48 48" stroke="#2B2320" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M15 37l-7 8 11-4z" fill="#E8333A"/><ellipse cx="21" cy="29" rx="11" ry="13" fill="#2DB84B"/><ellipse cx="23" cy="33" rx="5.5" ry="7" fill="#FFD21F" stroke="none"/>
+    <path d="M12 24q-3 11 6 15q-1-9-6-15z" fill="#2F7CF6"/><circle cx="26" cy="15" r="9" fill="#2DB84B"/>
+    <path d="M33 12q8 0 7 8q-3-3-7-3z" fill="#FF8A1F"/><circle cx="27" cy="13" r="2.3" fill="#2B2320" stroke="none"/>
+    <path class="waves" d="M43 7q3 4 0 8M46 4q5 7 0 14" fill="none"/></svg></button>
+  </div>
   <div id="banner"><span id="msg"></span><button id="done">Pronto</button></div>
   <button class="round" id="parentBtn" aria-label="Gravar sons (segure)"><svg viewBox="0 0 48 48"><rect x="17" y="6" width="14" height="24" rx="7" fill="#8C8C96"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M17 42h14" fill="none" stroke="#8C8C96" stroke-width="4" stroke-linecap="round"/></svg><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
 </div>
@@ -72,8 +96,30 @@ body.parent .key.has .del{display:grid}
 @keyframes pulse{50%{transform:scale(1.12)}}
 .key .dotrec{position:absolute;top:5%;right:8%;width:12px;height:12px;border-radius:50%;background:#fff;opacity:0;pointer-events:none}
 .key.has .dotrec{opacity:.9}
+/* siga a luz */
+body.guide .key:not(.next){filter:saturate(.55) brightness(.97)}
+.key.next{z-index:1;box-shadow:inset 0 -9px 0 rgba(0,0,0,.16),0 0 0 5px #fff,0 0 30px 12px var(--k);animation:glow 1s ease-in-out infinite}
+@keyframes glow{50%{filter:brightness(1.18)}}
+.key.next .badge:not(.jump){animation:bob .8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9%) scale(1.07)}}
 </style>
 <main id="xylo"><div class="rail a"></div><div class="rail b"></div></main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(255,244,228,.97);display:grid;place-items:center;padding:calc(var(--btn) + 30px) 16px 16px}
+.sheet[hidden]{display:none}
+.sgrid{display:grid;grid-template-columns:repeat(4,min(20vw,30vh));gap:min(3vmin,26px)}
+@media (orientation:portrait){.sgrid{grid-template-columns:repeat(2,min(38vw,26vh))}}
+.card{aspect-ratio:1;background:#fff;border-radius:28px;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.06),0 8px 18px rgba(120,80,30,.15);transition:transform .15s ease}
+.card:active{transform:scale(.95)}
+.card svg{width:70%;height:70%;pointer-events:none;overflow:visible}
+.close{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 6px rgba(0,0,0,.12)}
+.close svg{width:50%;height:50%}
+</style>
+<div id="songs" class="sheet" hidden>
+  <button class="close" id="closeSongs" aria-label="Fechar"><svg viewBox="0 0 48 48" stroke="#3B2F2A" stroke-width="6" stroke-linecap="round"><path d="M12 12l24 24M36 12L12 36"/></svg></button>
+  <div class="sgrid" id="sgrid"></div>
+</div>
 
 <script>
 {
@@ -181,17 +227,114 @@ function playVoice(i){
 /* ---------- tocar ---------- */
 const NOTE = `<svg viewBox="0 0 48 48"><path d="M18 34V10l20-5v22" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><ellipse cx="13" cy="35" rx="7" ry="5.5" fill="currentColor"/><ellipse cx="33" cy="29" rx="7" ry="5.5" fill="currentColor"/></svg>`;
 function retrigger(el, cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
-function hit(i){
-  if (!playVoice(i)) note(KEYS[i].f);
-  const k = keyEl(i), b = k.querySelector('.badge');
-  retrigger(k, 'hit'); retrigger(b, 'jump');
-  const r = b.getBoundingClientRect(), n = document.createElement('div');
-  n.className = 'fn'; n.innerHTML = NOTE; n.style.color = KEYS[i].c;
-  n.style.left = (r.left + r.width / 2) + 'px'; n.style.top = r.top + 'px';
+function wiggle(el){ retrigger(el, 'wiggle'); }
+function floatNote(x, y, color){
+  const n = document.createElement('div');
+  n.className = 'fn'; n.innerHTML = NOTE; n.style.color = color;
+  n.style.left = x + 'px'; n.style.top = y + 'px';
   n.style.setProperty('--dx', ((Math.random() - .5) * 70).toFixed(0) + 'px');
   n.style.setProperty('--rt', ((Math.random() - .5) * 40).toFixed(0) + 'deg');
   document.body.appendChild(n); setTimeout(() => n.remove(), 1150);
 }
+const played = [];                   // o que ela tocou (para o papagaio repetir)
+function hit(i, user = true){
+  if (!playVoice(i)) note(KEYS[i].f);
+  const k = keyEl(i), b = k.querySelector('.badge');
+  retrigger(k, 'hit'); retrigger(b, 'jump');
+  const r = b.getBoundingClientRect();
+  floatNote(r.left + r.width / 2, r.top, KEYS[i].c);
+  if (!user) return;
+  if (song && !song.done){
+    if (i === song.n[song.pos]){                    // acertou: a luz vai para a próxima nota
+      song.pos++;
+      if (song.pos >= song.n.length) finishSong(); else markNext();
+    }
+  } else {
+    played.push({i, t:performance.now()});
+    if (played.length > 200) played.shift();
+  }
+}
+
+/* ---------- siga a luz: músicas tradicionais (0=dó … 7=dó agudo) ---------- */
+const STAR = (() => { let d = ''; for (let k = 0; k < 10; k++){ const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 19 : 44; d += (k ? 'L' : 'M') + (50 + rr * Math.cos(a)).toFixed(1) + ' ' + (54 + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; })();
+const rep = (arr, n) => Array.from({length:n}, () => arr).flat();
+const SONGS = [
+  {id:'estrelinha', icon:`<svg viewBox="0 0 100 100"><path d="${STAR}" fill="#FFD21F" ${S}/>${eye(42, 54)}${eye(58, 54)}<path d="M43 64Q50 70 57 64" fill="none" ${S}/></svg>`,
+   n:[0,0,4,4,5,5,4, 3,3,2,2,1,1,0, 4,4,3,3,2,2,1, 4,4,3,3,2,2,1, 0,0,4,4,5,5,4, 3,3,2,2,1,1,0], d:rep([1,1,1,1,1,1,2], 6)},
+  {id:'frei-martinho', icon:`<svg viewBox="0 0 100 100"><circle cx="50" cy="12" r="6" fill="#FFC94D" ${S}/><path d="M50 18C32 18 24 32 24 48V64L14 76H86L76 64V48C76 32 68 18 50 18Z" fill="#FFC94D" ${S}/><circle cx="50" cy="84" r="8" fill="#D9822B" ${S}/>${eye(42, 50)}${eye(58, 50)}<path d="M43 60Q50 66 57 60" fill="none" ${S}/></svg>`,
+   n:[0,1,2,0, 0,1,2,0, 2,3,4, 2,3,4, 4,5,4,3,2,0, 4,5,4,3,2,0, 7,4,7, 7,4,7],
+   d:[1,1,1,1, 1,1,1,1, 1,1,2, 1,1,2, .5,.5,.5,.5,1,1, .5,.5,.5,.5,1,1, 1,1,2, 1,1,2]},
+  {id:'carneirinho', icon:`<svg viewBox="0 0 100 100">${ANIMALS.ovelha}</svg>`,
+   n:[2,1,0,1,2,2,2, 1,1,1, 2,4,4, 2,1,0,1,2,2,2,2,1,1,2,1,0],
+   d:[1,1,1,1,1,1,2, 1,1,2, 1,1,2, 1,1,1,1,1,1,1,1,1,1,1,1,4]},
+  {id:'hino-da-alegria', icon:`<svg viewBox="0 0 100 100"><path d="M50 90C22 68 6 50 10 32C14 15 36 10 50 29C64 10 86 15 90 32C94 50 78 68 50 90Z" fill="#FF6FB1" ${S}/>${eye(39, 45)}${eye(61, 45)}<path d="M42 57Q50 64 58 57" fill="none" ${S}/></svg>`,
+   n:[2,2,3,4,4,3,2,1,0,0,1,2,2,1,1, 2,2,3,4,4,3,2,1,0,0,1,2,1,0,0],
+   d:[1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2, 1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2]}
+];
+$('#sgrid').innerHTML = SONGS.map((s, i) => `<button class="card" data-song="${i}" aria-label="${s.id}">${s.icon}</button>`).join('');
+
+let song = null;
+const timers = [];
+function stopPlayback(){ timers.forEach(clearTimeout); timers.length = 0; $('#parrot').classList.remove('talk'); }
+function playSeq(seq, onEnd){                       // seq: [{i, at(ms)}]
+  stopPlayback();
+  let end = 0;
+  for (const s of seq){ timers.push(setTimeout(() => hit(s.i, false), s.at)); end = s.at; }
+  timers.push(setTimeout(() => { timers.length = 0; onEnd && onEnd(); }, end + 500));
+}
+function markNext(){
+  xylo.querySelectorAll('.key.next').forEach(k => k.classList.remove('next'));
+  const guiding = !!(song && !song.done);
+  document.body.classList.toggle('guide', guiding);
+  if (guiding) keyEl(song.n[song.pos]).classList.add('next');
+}
+function startSong(idx){
+  stopPlayback();
+  song = {...SONGS[idx], pos:0, done:false};
+  document.body.classList.add('song'); markNext();
+}
+function endSong(){ stopPlayback(); song = null; document.body.classList.remove('song'); markNext(); }
+function celebrate(){
+  const a = audio();
+  if (a){ const t = a.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach((f, j) => tone(a, 'triangle', f, 0.3, 0.5, t + j * 0.09)); }
+  KEYS.forEach((k, j) => setTimeout(() => {
+    const b = keyEl(j).querySelector('.badge'); retrigger(b, 'jump');
+    const r = b.getBoundingClientRect();
+    floatNote(r.left + r.width / 2, r.top, k.c); floatNote(r.left + r.width * Math.random(), r.top + r.height, k.c);
+  }, j * 70));
+}
+function finishSong(){
+  song.done = true; markNext(); celebrate();
+  const beat = 380; let at = 1100;                 // depois da festa, a música inteira toca no ritmo
+  const seq = song.n.map((i, j) => { const s = {i, at}; at += song.d[j] * beat; return s; });
+  playSeq(seq, endSong);
+}
+$('#songBtn').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (song) endSong(); else $('#songs').hidden = false;
+});
+$('#closeSongs').addEventListener('click', () => { $('#songs').hidden = true; });
+$('#sgrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-song]'); if (!b) return;
+  $('#songs').hidden = true; startSong(+b.dataset.song);
+});
+
+/* ---------- papagaio: repete a última musiquinha dela ---------- */
+$('#parrot').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  const btn = $('#parrot');
+  if (song || !played.length){ wiggle(btn); return; }
+  const seq = [];
+  for (let k = played.length - 1; k >= 0 && seq.length < 40; k--){
+    if (seq.length && seq[0].t - played[k].t > 2500) break;   // pausa longa = começo da musiquinha
+    seq.unshift(played[k]);
+  }
+  let at = 350;
+  const out = seq.map((s, j) => { if (j) at += Math.min(1000, Math.max(140, s.t - seq[j - 1].t)); return {i:s.i, at}; });
+  btn.classList.add('talk');
+  playSeq(out, () => btn.classList.remove('talk'));
+  btn.classList.add('talk');
+});
 const lastKey = new Map();
 const keyAt = (x, y) => { const el = document.elementFromPoint(x, y); return el ? el.closest('.key') : null; };
 xylo.addEventListener('pointerdown', e => {
@@ -256,7 +399,7 @@ loadVoices();
 let parentMode = false, stream = null, rec = null;
 const say = t => { $('#msg').textContent = t; };
 const PARENT_HELP = 'Toque num bichinho e faça o som dele (até 3 segundos). Toque de novo para regravar; o × apaga.';
-function enterParent(){ parentMode = true; document.body.classList.add('parent'); say(PARENT_HELP); }
+function enterParent(){ endSong(); parentMode = true; document.body.classList.add('parent'); say(PARENT_HELP); }
 function exitParent(){
   stopRec(); parentMode = false; document.body.classList.remove('parent');
   if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
@@ -322,11 +465,11 @@ pBtn.addEventListener('pointercancel', holdEnd);
 
 /* ---------- casinha e travas ---------- */
 $('#home').addEventListener('pointerdown', e => {
-  e.preventDefault(); exitParent();
+  e.preventDefault(); exitParent(); endSong(); $('#songs').hidden = true;
   if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
   else location.href = 'index.html';
 });
-addEventListener('message', e => { if (e.data && e.data.type === 'hidden') exitParent(); });
+addEventListener('message', e => { if (e.data && e.data.type === 'hidden'){ exitParent(); endSong(); } });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());
