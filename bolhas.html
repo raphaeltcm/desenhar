@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#6EC6F5">
+<title>Bolhas</title>
+<meta name="claude:search" content="Brincadeira de bolhas de sabão para criança pequena no iPad. Bolhas coloridas sobem pela tela e estouram com um toque, com som de plop e respingos; às vezes aparece uma bolha arco-íris especial. Tocar no vazio solta uma bolha nova.">
+<style>
+/* VOICE: calmo e mágico; nada para ler.
+   IDEA: bolhas de sabão subindo num céu de fim de tarde.
+   PICTURE: a tela inteira é o céu; as bolhas são a única coisa nele.
+   COLOUR and TYPE: céu azul que vira lavanda; bolhas brancas transparentes com brilho de arco-íris.
+   LAYOUT: tela cheia; só uma casinha no canto para voltar. */
+:root{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+body{position:fixed;inset:0;background:linear-gradient(180deg,#5DBEF2 0%,#7FB2F5 45%,#A893EE 100%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#home{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:min(66px,9vmin);height:min(66px,9vmin);border-radius:50%;border:0;padding:0;
+  background:rgba(255,255,255,.88);box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.15);display:grid;place-items:center;touch-action:none;cursor:pointer}
+#home svg{width:58%;height:58%;pointer-events:none}
+</style>
+<canvas id="cv"></canvas>
+<button id="home" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
+
+<script>
+{
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+let W = 0, H = 0;
+const RB = ['#E8333A','#FF8A1F','#FFD21F','#2DB84B','#2F7CF6','#8E4FE0'];
+
+function resize(){
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- som ---------- */
+let ac = null, master = null;
+function audio(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC();
+    const comp = ac.createDynamicsCompressor();
+    master = ac.createGain(); master.gain.value = 0.8;
+    master.connect(comp); comp.connect(ac.destination);
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+function plop(size){                       // size 0 (pequena) .. 1 (grande)
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, f = 320 + (1 - size) * 620;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.3, t + 0.07);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
+}
+function chime(){
+  const a = audio(); if (!a) return;
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+    const t = a.currentTime + i * 0.07, o = a.createOscillator(), g = a.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.75);
+  });
+}
+
+/* ---------- bolhas ---------- */
+const bubbles = [], parts = [];
+let T = 0, spawnAcc = 0;
+const unit = () => Math.min(W, H);
+const rMin = () => unit() * 0.045, rMax = () => unit() * 0.11;
+
+function spawn(x, y, r, rainbow){
+  bubbles.push({x, y, bx:x, r, g:0, rainbow,
+    vy: -(40 + Math.random() * 45) * unit() / 800,
+    ph: Math.random() * 6.28, amp: 6 + Math.random() * 16, hue: Math.random() * 360});
+}
+function autoSpawn(){
+  const r = rMin() + Math.random() * (rMax() - rMin());
+  spawn(r + Math.random() * (W - 2 * r), H + r, r, Math.random() < 0.12);
+}
+for (let i = 0; i < 6; i++){ autoSpawn(); const b = bubbles[i]; b.y = H * (0.3 + Math.random() * 0.7); b.g = 1; }
+
+function pop(i){
+  const b = bubbles[i]; bubbles.splice(i, 1);
+  const n = b.rainbow ? 26 : 12;
+  for (let k = 0; k < n; k++){
+    const a = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 0.8) * b.r * 3.2;
+    parts.push({x:b.x + Math.cos(a) * b.r * .8, y:b.y + Math.sin(a) * b.r * .8, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
+      life:1, s:2 + Math.random() * (b.rainbow ? 6 : 4),
+      c:b.rainbow ? RB[k % RB.length] : `hsla(${(b.hue + k * 20) % 360},90%,92%,1)`});
+  }
+  parts.push({ring:true, x:b.x, y:b.y, r:b.r, life:1});
+  const size = Math.max(0, Math.min(1, (b.r - rMin()) / (rMax() - rMin())));
+  if (b.rainbow) chime(); else plop(size);
+}
+function hitTest(x, y){
+  for (let i = bubbles.length - 1; i >= 0; i--){
+    const b = bubbles[i];
+    if (Math.hypot(x - b.x, y - b.y) < b.r * b.g * 1.15 + 8) return i;
+  }
+  return -1;
+}
+
+function drawBubble(b){
+  const r = b.r * (0.4 + 0.6 * b.g);
+  const gr = ctx.createRadialGradient(b.x - r * .3, b.y - r * .35, r * .05, b.x, b.y, r * 1.05);
+  gr.addColorStop(0, 'rgba(255,255,255,.5)');
+  gr.addColorStop(.55, 'rgba(255,255,255,.07)');
+  gr.addColorStop(.86, `hsla(${b.hue},95%,80%,.32)`);
+  gr.addColorStop(1, `hsla(${(b.hue + 70) % 360},95%,85%,.75)`);
+  ctx.fillStyle = gr;
+  ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
+  if (b.rainbow && ctx.createConicGradient){
+    const cg = ctx.createConicGradient(T * 1.5, b.x, b.y);
+    RB.concat(RB[0]).forEach((c, i) => cg.addColorStop(i / RB.length, c));
+    ctx.strokeStyle = cg; ctx.lineWidth = Math.max(4, r * .13);
+  } else {
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(2, r * .045);
+  }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.88)';
+  ctx.beginPath(); ctx.ellipse(b.x - r * .4, b.y - r * .42, r * .2, r * .11, -0.7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(b.x - r * .14, b.y - r * .62, r * .05, 0, Math.PI * 2); ctx.fill();
+}
+
+let running = true, lastT = performance.now(), raf = 0;
+function frame(now){
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; T += dt;
+  spawnAcc += dt;
+  if (spawnAcc > 0.6){ spawnAcc = 0; if (bubbles.length < 13) autoSpawn(); }
+  for (let i = bubbles.length - 1; i >= 0; i--){
+    const b = bubbles[i];
+    b.g = Math.min(1, b.g + dt * 3);
+    b.y += b.vy * dt;
+    b.x = b.bx + Math.sin(T * 1.3 + b.ph) * b.amp;
+    b.hue = (b.hue + dt * 40) % 360;
+    if (b.y < -b.r * 1.2) bubbles.splice(i, 1);
+  }
+  for (let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i];
+    p.life -= dt * (p.ring ? 2.6 : 1.7);
+    if (p.life <= 0){ parts.splice(i, 1); continue; }
+    if (!p.ring){ p.vx *= 0.96; p.vy = p.vy * 0.96 + 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  for (const b of bubbles) drawBubble(b);
+  for (const p of parts){
+    ctx.globalAlpha = Math.max(0, p.life);
+    if (p.ring){
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + (1 - p.life) * .7), 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (running) raf = requestAnimationFrame(frame);
+}
+function start(){ if (running) return; running = true; lastT = performance.now(); raf = requestAnimationFrame(frame); }
+function stop(){ running = false; cancelAnimationFrame(raf); }
+raf = requestAnimationFrame(frame);
+
+/* ---------- toque ---------- */
+const down = new Set();
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio(); down.add(e.pointerId);
+  const i = hitTest(e.clientX, e.clientY);
+  if (i >= 0) pop(i);
+  else if (bubbles.length < 30){                    // tocou no vazio: nasce uma bolha ali
+    spawn(e.clientX, e.clientY, rMin() * (0.8 + Math.random() * 0.6), Math.random() < 0.08);
+    plop(1);
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (!down.has(e.pointerId)) return;
+  const i = hitTest(e.clientX, e.clientY);
+  if (i >= 0 && bubbles[i].g > 0.9) pop(i);         // arrastar o dedo estoura as bolhas
+});
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => down.delete(e.pointerId)));
+
+document.getElementById('home').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
+  else location.href = 'index.html';
+});
+let shown = true;
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden'){ shown = false; stop(); }
+  if (e.data && e.data.type === 'shown'){ shown = true; start(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (shown) start(); });
+
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('touchstart', e => e.preventDefault(), {passive:false});
+}
+</script>
+</body>
+</html>
