@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6EC6F5">
 <title>Bolhas</title>
-<meta name="claude:search" content="Brincadeira de bolhas de sabão para criança pequena no iPad. Bolhas coloridas sobem pela tela e estouram com um toque, com som de plop e respingos; algumas trazem um bichinho ou estrela dentro que sai flutuando, e às vezes aparece uma bolha arco-íris. Segurar o dedo no vazio enche uma bolha que cresce até soltar.">
+<meta name="claude:search" content="Brincadeira de bolhas de sabão para criança pequena no iPad. Bolhas coloridas sobem e estouram com um toque, e cada cor toca uma nota, formando musiquinhas; algumas trazem um bichinho dentro e às vezes aparece uma bolha arco-íris. Segurar o dedo enche uma bolha gigante. O fundo muda sozinho entre céu com nuvens, fundo do mar com peixinhos e noite estrelada.">
 <style>
 /* VOICE: calmo e mágico; nada para ler.
-   IDEA: bolhas de sabão subindo num céu de fim de tarde.
-   PICTURE: a tela inteira é o céu; as bolhas (algumas com surpresa dentro) são a única coisa nele.
-   COLOUR and TYPE: céu azul que vira lavanda; bolhas brancas transparentes com brilho de arco-íris.
+   IDEA: bolhas de sabão que viajam por três mundos (céu, mar, noite) e tocam notas ao estourar.
+   PICTURE: a tela inteira é o cenário vivo; as bolhas coloridas são a única coisa para tocar.
+   COLOUR and TYPE: cada mundo com sua paleta (azul-lavanda, azul-mar com areia, azul-noite com lua); bolhas nas 8 cores do xilofone.
    LAYOUT: tela cheia; só uma casinha no canto para voltar. */
 :root{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -38,12 +38,28 @@ const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
 let W = 0, H = 0;
 const RB = ['#E8333A','#FF8A1F','#FFD21F','#2DB84B','#2F7CF6','#8E4FE0'];
 const r1 = v => Math.round(v * 10) / 10;
+const rnd = (a, b) => a + Math.random() * (b - a);
 
 function resize(){
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
 }
 addEventListener('resize', resize); resize();
+const unit = () => Math.min(W, H);
+
+/* ---------- cores musicais: cada cor toca sempre a mesma nota (escala pentatônica: sempre soa bonito) ---------- */
+const TONES = [
+  {c:[232, 51, 58],  f:523.25},   // vermelho  dó
+  {c:[255, 138, 31], f:587.33},   // laranja   ré
+  {c:[255, 210, 31], f:659.25},   // amarelo   mi
+  {c:[45, 184, 75],  f:783.99},   // verde     sol
+  {c:[31, 181, 176], f:880.00},   // turquesa  lá
+  {c:[47, 124, 246], f:1046.50},  // azul      dó agudo
+  {c:[142, 79, 224], f:1174.66},  // roxo      ré agudo
+  {c:[255, 111, 177], f:1318.51}  // rosa      mi agudo
+];
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const randTone = () => Math.floor(Math.random() * TONES.length);
 
 /* ---------- surpresas dentro das bolhas (mesmos desenhos dos carimbos, 100x100) ---------- */
 const S = 'stroke="#2B2320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
@@ -113,23 +129,24 @@ function audio(){
   return ac;
 }
 try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
-function plop(size){                       // size 0 (pequena) .. 1 (grande)
-  const a = audio(); if (!a) return;
-  const t = a.currentTime, f = 320 + (1 - Math.min(1, size)) * 620;
+function osc(a, type, f, vol, dur, t){
   const o = a.createOscillator(), g = a.createGain();
-  o.type = 'sine';
-  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.3, t + 0.07);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function bubbleNote(f){                    // nota de xilofone + um "plop" bem baixinho
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  osc(a, 'sine', f, 0.42, 1.1, t); osc(a, 'triangle', f * 2, 0.06, 0.4, t); osc(a, 'sine', f * 4.02, 0.08, 0.14, t);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.05);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.1);
 }
 function notes(list, step, vol, type = 'triangle'){
   const a = audio(); if (!a) return;
-  list.forEach((f, i) => {
-    const t = a.currentTime + i * step, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.65);
-  });
+  list.forEach((f, i) => osc(a, type, f, vol, 0.6, a.currentTime + i * step));
 }
 const chime = () => notes([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.07, 0.3);
 const tada = () => notes([783.99, 1174.66, 1567.98], 0.09, 0.28);
@@ -149,16 +166,120 @@ function stopTone(t){
   t.o.stop(now + 0.15); t.lfo.stop(now + 0.15);
 }
 
+/* ---------- cenários: céu → fundo do mar → noite, trocando sozinhos ---------- */
+const SCENE_DUR = 40, FADE = 3.5;
+let sIdx = 0, sT = FADE;
+const clouds = Array.from({length:5}, (_, i) => ({x:Math.random(), y:rnd(.08, .4), s:rnd(.7, 1.25), v:rnd(.006, .014)}));
+const fishes = Array.from({length:5}, (_, i) => ({x:Math.random(), y:rnd(.15, .72), s:rnd(.8, 1.3), dir:Math.random() < .5 ? 1 : -1,
+  v:rnd(.03, .06), c:TONES[(i * 3) % TONES.length].c, ph:Math.random() * 6}));
+const weeds = [.05, .11, .78, .86, .94].map(x => ({x, h:rnd(.16, .28), ph:Math.random() * 6}));
+const stars = Array.from({length:70}, () => ({x:Math.random(), y:Math.random() * .8, s:rnd(.8, 2.4), ph:Math.random() * 6}));
+const bigStars = Array.from({length:7}, () => ({x:rnd(.05, .95), y:rnd(.05, .6), s:rnd(5, 9), ph:Math.random() * 6}));
+
+function grad(stops){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  stops.forEach(([o, c]) => g.addColorStop(o, c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function cloud(x, y, s, a){
+  ctx.globalAlpha = .9 * a; ctx.fillStyle = '#fff';
+  const u = unit() * .05 * s;
+  for (const [dx, dy, r] of [[-1.3, .3, .9], [-.4, -.3, 1.2], [.7, -.1, 1], [1.5, .35, .75], [.1, .45, 1]]){
+    ctx.beginPath(); ctx.arc(x + dx * u, y + dy * u, r * u, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawSky(a, dt){
+  ctx.globalAlpha = a; grad([[0, '#5DBEF2'], [.45, '#7FB2F5'], [1, '#A893EE']]);
+  const sx = W * .14, sy = H * .14, sr = unit() * .07;
+  const g = ctx.createRadialGradient(sx, sy, sr * .4, sx, sy, sr * 2.6);
+  g.addColorStop(0, 'rgba(255,236,140,.9)'); g.addColorStop(1, 'rgba(255,236,140,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, sr * 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+  for (const c of clouds){
+    c.x += c.v * dt; if (c.x > 1.15) c.x = -.15;
+    cloud(c.x * W, c.y * H, c.s, a);
+  }
+}
+function fish(f, a){
+  const x = f.x * W, y = f.y * H + Math.sin(T * 1.4 + f.ph) * unit() * .015, s = unit() * .0016 * f.s;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(f.dir * s, s);
+  ctx.lineWidth = 2.6; ctx.strokeStyle = '#2B2320'; ctx.lineJoin = 'round';
+  const wag = Math.sin(T * 7 + f.ph) * 4, col = rgba(f.c, 1);
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-40, -14 + wag); ctx.lineTo(-40, 14 + wag); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-4, -16); ctx.quadraticCurveTo(4, -28, 12, -14); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2B2320'; ctx.beginPath(); ctx.arc(13, -4, 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(14.2, -5.3, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(19, 5); ctx.quadraticCurveTo(22, 7, 24, 4); ctx.stroke();
+  ctx.restore();
+}
+function drawSea(a, dt){
+  ctx.globalAlpha = a; grad([[0, '#2AA9E0'], [.55, '#1478C2'], [1, '#0B4E92']]);
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = 0; i < 4; i++){
+    const x = W * (.12 + .26 * i) + Math.sin(T * .3 + i) * W * .03;
+    ctx.beginPath(); ctx.moveTo(x - W * .03, 0); ctx.lineTo(x + W * .03, 0); ctx.lineTo(x + W * .1, H * .88); ctx.lineTo(x - W * .06, H * .88); ctx.fill();
+  }
+  for (const f of fishes){
+    f.x += f.v * f.dir * dt;
+    if (f.x > 1.12){ f.x = -.12; f.y = rnd(.15, .72); } if (f.x < -.12){ f.x = 1.12; f.y = rnd(.15, .72); }
+    fish(f, a);
+  }
+  ctx.globalAlpha = a; ctx.lineCap = 'round';
+  const base = H * .9;
+  for (const w of weeds){
+    const x = w.x * W, h = w.h * H, sw = Math.sin(T * 1.1 + w.ph) * unit() * .03;
+    ctx.strokeStyle = '#2DB84B'; ctx.lineWidth = unit() * .018;
+    ctx.beginPath(); ctx.moveTo(x, base + 10); ctx.quadraticCurveTo(x - sw, base - h * .5, x + sw, base - h); ctx.stroke();
+  }
+  ctx.fillStyle = '#F6D58E'; ctx.strokeStyle = '#2B2320'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, base);
+  ctx.quadraticCurveTo(W * .25, base - H * .035, W * .5, base); ctx.quadraticCurveTo(W * .75, base + H * .035, W, base - H * .01);
+  ctx.lineTo(W, H + 5); ctx.lineTo(0, H + 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+function star4(x, y, r){
+  const q = r * .22;
+  ctx.beginPath(); ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x + q, y - q, x + r, y); ctx.quadraticCurveTo(x + q, y + q, x, y + r);
+  ctx.quadraticCurveTo(x - q, y + q, x - r, y); ctx.quadraticCurveTo(x - q, y - q, x, y - r); ctx.fill();
+}
+function drawNight(a){
+  ctx.globalAlpha = a; grad([[0, '#0E1A3F'], [.6, '#26387A'], [1, '#4A3A7A']]);
+  ctx.fillStyle = '#FFF6C8';
+  for (const s of stars){ ctx.globalAlpha = a * (.45 + .55 * Math.abs(Math.sin(T * 1.3 + s.ph))); ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.s, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#FFE27A';
+  for (const s of bigStars){ ctx.globalAlpha = a * (.6 + .4 * Math.sin(T * 2 + s.ph)); star4(s.x * W, s.y * H, s.s * (1 + .15 * Math.sin(T * 2 + s.ph))); }
+  const mx = W * .84, my = H * .16, mr = unit() * .065;
+  ctx.globalAlpha = a;
+  const g = ctx.createRadialGradient(mx, my, mr * .8, mx, my, mr * 2.8);
+  g.addColorStop(0, 'rgba(255,243,176,.45)'); g.addColorStop(1, 'rgba(255,243,176,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr * 2.8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFF3B0'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(200,180,110,.35)';
+  for (const [dx, dy, r] of [[-.3, -.2, .18], [.25, .15, .14], [-.05, .4, .1]]){ ctx.beginPath(); ctx.arc(mx + dx * mr, my + dy * mr, r * mr, 0, Math.PI * 2); ctx.fill(); }
+}
+const SCENES = [drawSky, drawSea, drawNight];
+let nightGlow = 0;
+function drawScenes(dt){
+  sT += dt;
+  if (sT > SCENE_DUR){ sT -= SCENE_DUR; sIdx = (sIdx + 1) % SCENES.length; }
+  const f = Math.min(1, sT / FADE), prev = (sIdx + SCENES.length - 1) % SCENES.length;
+  if (f < 1) SCENES[prev](1, dt);
+  SCENES[sIdx](f, dt);
+  ctx.globalAlpha = 1;
+  nightGlow = (sIdx === 2 ? f : 0) + (prev === 2 && f < 1 ? 1 - f : 0);
+}
+
 /* ---------- bolhas ---------- */
 const bubbles = [], parts = [], flyers = [];
 let T = 0, spawnAcc = 0;
-const unit = () => Math.min(W, H);
 const rMin = () => unit() * 0.045, rMax = () => unit() * 0.11, rHold = () => unit() * 0.24;
 
 function spawn(x, y, r, rainbow, fig){
-  const b = {x, y, bx:x, r, g:0, rainbow, fig:fig || null,
+  const b = {x, y, bx:x, r, g:0, rainbow, fig:fig || null, tone:randTone(),
     vy: -(40 + Math.random() * 45) * unit() / 800,
-    ph: Math.random() * 6.28, amp: 6 + Math.random() * 16, hue: Math.random() * 360};
+    ph: Math.random() * 6.28, amp: 6 + Math.random() * 16};
   bubbles.push(b); return b;
 }
 function autoSpawn(){
@@ -171,19 +292,19 @@ for (let i = 0; i < 6; i++){ autoSpawn(); const b = bubbles[i]; b.y = H * (0.3 +
 
 function pop(i){
   const b = bubbles[i]; bubbles.splice(i, 1);
-  const n = b.rainbow ? 26 : 12;
+  const tc = TONES[b.tone].c, n = b.rainbow ? 26 : 14;
   for (let k = 0; k < n; k++){
     const a = Math.random() * Math.PI * 2, sp = (0.6 + Math.random() * 0.8) * Math.min(b.r, rMax()) * 3.2;
     parts.push({x:b.x + Math.cos(a) * b.r * .8, y:b.y + Math.sin(a) * b.r * .8, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp,
-      life:1, s:2 + Math.random() * (b.rainbow ? 6 : 4),
-      c:b.rainbow ? RB[k % RB.length] : `hsla(${(b.hue + k * 20) % 360},90%,92%,1)`});
+      life:1, s:2 + Math.random() * (b.rainbow ? 6 : 4.5),
+      c:b.rainbow ? RB[k % RB.length] : k % 3 ? rgba(tc, 1) : '#fff'});
   }
-  parts.push({ring:true, x:b.x, y:b.y, r:b.r, life:1});
+  parts.push({ring:true, x:b.x, y:b.y, r:b.r, life:1, c:b.rainbow ? '#fff' : rgba(tc, 1)});
   if (b.fig){                                       // a surpresa sai flutuando
     flyers.push({id:b.fig, x:b.x, y:b.y, bx:b.x, s:b.r * 1.25, t:0, life:2.6, ph:Math.random() * 6.28});
     tada();
   } else if (b.rainbow) chime();
-  else plop((b.r - rMin()) / (rMax() - rMin()));
+  else bubbleNote(TONES[b.tone].f / (b.r > rMax() * 1.3 ? 2 : 1));   // bolha gigante = nota mais grave
 }
 function hitTest(x, y){
   for (let i = bubbles.length - 1; i >= 0; i--){
@@ -195,13 +316,18 @@ function hitTest(x, y){
 }
 
 function drawBubble(b){
-  const r = b.r * (0.4 + 0.6 * b.g);
+  const r = b.r * (0.4 + 0.6 * b.g), tc = TONES[b.tone].c;
+  if (nightGlow > 0.02){                           // à noite as bolhas brilham
+    const gl = ctx.createRadialGradient(b.x, b.y, r * .7, b.x, b.y, r * 1.7);
+    gl.addColorStop(0, b.rainbow ? `rgba(255,255,255,${.4 * nightGlow})` : rgba(tc, .45 * nightGlow)); gl.addColorStop(1, rgba(tc, 0));
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.7, 0, Math.PI * 2); ctx.fill();
+  }
   if (b.fig) drawFig(b.fig, b.x, b.y + Math.sin(T * 2 + b.ph) * r * .05, r * 1.15, Math.sin(T * 1.6 + b.ph) * .15, .95);
   const gr = ctx.createRadialGradient(b.x - r * .3, b.y - r * .35, r * .05, b.x, b.y, r * 1.05);
   gr.addColorStop(0, b.fig ? 'rgba(255,255,255,.32)' : 'rgba(255,255,255,.5)');
-  gr.addColorStop(.55, 'rgba(255,255,255,.05)');
-  gr.addColorStop(.86, `hsla(${b.hue},95%,80%,.32)`);
-  gr.addColorStop(1, `hsla(${(b.hue + 70) % 360},95%,85%,.75)`);
+  gr.addColorStop(.55, 'rgba(255,255,255,.06)');
+  gr.addColorStop(.84, rgba(tc, b.rainbow ? .12 : .32));
+  gr.addColorStop(1, rgba(tc, b.rainbow ? .25 : .7));
   ctx.fillStyle = gr;
   ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill();
   if (b.rainbow && ctx.createConicGradient){
@@ -209,10 +335,10 @@ function drawBubble(b){
     RB.concat(RB[0]).forEach((c, i) => cg.addColorStop(i / RB.length, c));
     ctx.strokeStyle = cg; ctx.lineWidth = Math.max(4, r * .13);
   } else {
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(2, r * .045);
+    ctx.strokeStyle = rgba(tc, .95); ctx.lineWidth = Math.max(2.5, r * .06);
   }
   ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.88)';
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
   ctx.beginPath(); ctx.ellipse(b.x - r * .4, b.y - r * .42, r * .2, r * .11, -0.7, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(b.x - r * .14, b.y - r * .62, r * .05, 0, Math.PI * 2); ctx.fill();
 }
@@ -226,7 +352,6 @@ function frame(now){
   for (let i = bubbles.length - 1; i >= 0; i--){
     const b = bubbles[i];
     b.g = Math.min(1, b.g + dt * 3);
-    b.hue = (b.hue + dt * 40) % 360;
     if (b.holder != null){                          // enchendo debaixo do dedo
       b.r = Math.min(rHold(), b.r + unit() * 0.085 * dt);
       const h = holds.get(b.holder);
@@ -251,12 +376,12 @@ function frame(now){
     f.x = f.bx + Math.sin(f.t * 3 + f.ph) * unit() * 0.02;
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
+  drawScenes(dt);
   for (const b of bubbles) drawBubble(b);
   for (const p of parts){
     ctx.globalAlpha = Math.max(0, p.life);
     if (p.ring){
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.strokeStyle = p.c; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + (1 - p.life) * .7), 0, Math.PI * 2); ctx.stroke();
     } else {
       ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill();
@@ -292,7 +417,7 @@ cv.addEventListener('pointermove', e => {
   const h = holds.get(e.pointerId);
   if (h){ h.b.x = h.b.bx = e.clientX; h.b.y = e.clientY; return; }    // a bolha acompanha o dedo
   const i = hitTest(e.clientX, e.clientY);
-  if (i >= 0 && bubbles[i].g > 0.9) pop(i);         // arrastar o dedo estoura as bolhas
+  if (i >= 0 && bubbles[i].g > 0.9) pop(i);         // arrastar o dedo estoura as bolhas (vira melodia)
 });
 function release(e){
   down.delete(e.pointerId);
@@ -302,7 +427,6 @@ function release(e){
   const b = h.b; b.holder = null; b.bx = b.x;
   b.vy = -(34 + Math.random() * 30) * unit() / 800;  // solta e sobe flutuando
   if (b.r < rMin() * 1.25 && b.fig) b.fig = null;    // muito pequena para ter surpresa
-  plop(1 - (b.r - rMin()) / (rHold() - rMin()));
 }
 cv.addEventListener('pointerup', release);
 cv.addEventListener('pointercancel', release);
