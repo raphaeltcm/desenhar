@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FFF4E4">
 <title>Quebra-cabeça</title>
-<meta name="claude:search" content="Quebra-cabeça para criança pequena no iPad, com peças grandes de encaixe que grudam sozinhas no lugar certo. Seis cenas coloridas desenhadas (fazenda, fundo do mar, arco-íris, noite com gatinho, festa e estrada) em 2, 4 ou 6 peças, com a figura clarinha no fundo como guia e festa ao completar. Um modo para adultos permite usar fotos do próprio iPad.">
+<meta name="claude:search" content="Quebra-cabeça para criança pequena no iPad, com peças grandes de encaixe que grudam sozinhas perto do lugar certo, que acende enquanto a peça se aproxima. Doze cenas coloridas desenhadas (fazenda, fundo do mar, arco-íris, noite, festa, estrada, dinossauro, castelo, praia, jardim, espaço e quintal) em 2, 4 ou 6 peças; ao completar, a cena ganha vida com animação e som. Um modo para adultos permite usar fotos do próprio iPad.">
 <style>
 /* VOICE: brinquedo calmo, sem pressa e sem erro; nada para a criança ler.
    IDEA: um quebra-cabeça de madeira de peças grandes sobre a mesa.
@@ -132,71 +132,167 @@ const FIGS = {
     <path d="M30 31L31 19L40 27Z" fill="#FFB5C8"/><path d="M70 31L69 19L60 27Z" fill="#FFB5C8"/>
     <circle cx="50" cy="55" r="30" fill="#FFA94D" ${S}/><path d="M44 27L46 35M50 26V35M56 27L54 35" fill="none" ${S}/>
     <path d="M46 61H54L50 66Z" fill="#FF6F91" ${S}/><path d="M50 66Q46 72 42 69M50 66Q54 72 58 69M34 62H17M34 67L19 72M66 62H83M66 67L81 72" fill="none" ${S}/>${eye(39, 51)}${eye(61, 51)}`,
+  cachorro: `<ellipse cx="50" cy="53" rx="28" ry="30" fill="#E9B87A" ${S}/>
+    <path d="M30 29Q13 31 15 62Q22 72 31 59Q30 44 36 33Z" fill="#8B5A2B" ${S}/><path d="M70 29Q87 31 85 62Q78 72 69 59Q70 44 64 33Z" fill="#8B5A2B" ${S}/>
+    <ellipse cx="50" cy="67" rx="16" ry="12" fill="#F6DDB8" ${S}/><path d="M47 73Q50 83 53 73Z" fill="#FF6F91" ${S}/>
+    <ellipse cx="50" cy="61" rx="6.5" ry="4.8" fill="#2B2320"/><path d="M50 65V70M43 70Q50 76 57 70" fill="none" ${S}/>${eye(39, 47)}${eye(61, 47)}`,
   flor: [0, 1, 2, 3, 4].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
       return `<circle cx="${r1(50 + 28 * Math.cos(a))}" cy="${r1(50 + 28 * Math.sin(a))}" r="19" fill="@C1" ${S}/>`; }).join('') +
     `<circle cx="50" cy="50" r="16" fill="#FFD21F" ${S}/>${eye(45, 48, 3.4)}${eye(55, 48, 3.4)}<path d="M45 55Q50 59 55 55" fill="none" ${S}/>`
 };
 const fig = (id, x, y, s, col = '#FF6FB1') => `<g transform="translate(${x} ${y}) scale(${s})">${FIGS[id].replaceAll('@C1', col)}</g>`;
 const sunFace = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFD21F" ${S}/>${eye(x - r * .3, y - r * .1, r * .13)}${eye(x + r * .3, y - r * .1, r * .13)}<path d="M${x - r * .3} ${y + r * .3}Q${x} ${y + r * .55} ${x + r * .3} ${y + r * .3}" fill="none" ${S}/>`;
+const sun = (x, y, r) => ({a:sunFace(x, y, r), p:[x, y], k:'pulse'});
+const flag = (x, y, c) => `<path d="M${x} ${y}V${y - 20}" fill="none" ${S}/><path d="M${x} ${y - 20}L${x + 19} ${y - 14}L${x} ${y - 8}Z" fill="${c}" ${S}/>`;
+const butterfly = (cx, cy, c) => `<ellipse cx="${cx - 12}" cy="${cy - 6}" rx="13" ry="10" fill="${c}" ${S}/><ellipse cx="${cx + 12}" cy="${cy - 6}" rx="13" ry="10" fill="${c}" ${S}/>
+  <ellipse cx="${cx - 9}" cy="${cy + 9}" rx="9" ry="7" fill="${c}" ${S}/><ellipse cx="${cx + 9}" cy="${cy + 9}" rx="9" ry="7" fill="${c}" ${S}/>
+  <ellipse cx="${cx}" cy="${cy + 2}" rx="3.5" ry="14" fill="#2B2320"/><path d="M${cx - 2} ${cy - 11}Q${cx - 7} ${cy - 22} ${cx - 12} ${cy - 22}M${cx + 2} ${cy - 11}Q${cx + 7} ${cy - 22} ${cx + 12} ${cy - 22}" fill="none" ${S}/>`;
+const gardenFlower = (x, top, col) => `<path d="M${x} 300Q${x - 10} ${(300 + top) / 2} ${x} ${top + 30}" fill="none" stroke="#1FA34A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M${x - 3} 272Q${x - 26} 256 ${x - 32} 270Q${x - 17} 283 ${x - 3} 272Z" fill="#2DB84B" ${S}/>` + fig('flor', x - 25, top, .5, col);
 
+/* Cada cena = fundo parado + personagens (a: desenho, p: ponto de giro, k: jeito de se mexer, ph: atraso) + som */
 const SCENES = [
-  {id:'fazenda', art:
-    `<rect width="400" height="300" fill="#8FD3FF"/>${sunFace(345, 55, 30)}` +
-    puffs([[70, 55, 16], [92, 45, 20], [116, 55, 16]], '#fff') + puffs([[200, 40, 12], [218, 33, 15], [236, 40, 12]], '#fff') +
-    `<path d="M0 200Q100 150 200 190Q300 230 400 180V300H0Z" fill="#6CCB5F" ${S}/>
+  {id:'fazenda', snd:'moo',
+   bg:`<rect width="400" height="300" fill="#8FD3FF"/><path d="M0 200Q100 150 200 190Q300 230 400 180V300H0Z" fill="#6CCB5F" ${S}/>
      <path d="M220 128L285 82L350 128Z" fill="#8B5A2B" ${S}/><rect x="232" y="126" width="106" height="84" fill="#E8333A" ${S}/>
      <rect x="268" y="160" width="34" height="50" fill="#FFF4E4" ${S}/><path d="M268 160L302 210M302 160L268 210" fill="none" ${S}/><circle cx="285" cy="108" r="8" fill="#FFF4E4" ${S}/>
      <rect x="8" y="202" width="192" height="8" rx="3" fill="#F3E3C3" ${S}/><rect x="8" y="220" width="192" height="8" rx="3" fill="#F3E3C3" ${S}/>` +
-    [16, 56, 96, 136, 176].map(x => `<rect x="${x}" y="192" width="11" height="46" rx="3" fill="#F3E3C3" ${S}/>`).join('') +
-    fig('vaca', 22, 158, .95) + fig('porco', 130, 190, .8) + fig('pato', 322, 214, .62)},
-  {id:'fundo do mar', art:
-    `<rect width="400" height="300" fill="#3FA9F5"/>
-     <path d="M0 252Q100 232 200 252Q300 272 400 246V300H0Z" fill="#F6D58E" ${S}/>
-     <path d="M60 258Q44 225 62 200Q80 175 60 145" fill="none" stroke="#2DB84B" stroke-width="12" stroke-linecap="round"/>
-     <path d="M84 258Q96 236 86 214" fill="none" stroke="#1FA34A" stroke-width="10" stroke-linecap="round"/>
-     <path d="M350 255Q366 225 348 200Q332 178 350 150" fill="none" stroke="#2DB84B" stroke-width="12" stroke-linecap="round"/>
-     <path d="M150 104Q160 84 178 102" fill="#FF8A1F" ${S}/><path d="M206 135L242 108L242 162Z" fill="#FF8A1F" ${S}/>
-     <ellipse cx="160" cy="135" rx="52" ry="34" fill="#FF8A1F" ${S}/><path d="M170 103Q178 135 170 167M186 108Q192 135 186 162" fill="none" ${S}/>
-     ${eye(132, 126, 6)}<path d="M110 143Q116 146 121 141" fill="none" ${S}/>
-     <path d="M266 80L244 64L244 96Z" fill="#FF6FB1" ${S}/><ellipse cx="295" cy="80" rx="31" ry="20" fill="#FF6FB1" ${S}/>${eye(310, 75, 4.5)}
-     <path d="M326 195L348 180L348 210Z" fill="#FFD21F" ${S}/><ellipse cx="300" cy="195" rx="28" ry="18" fill="#FFD21F" ${S}/>${eye(286, 190, 4)}
-     <path d="${starD(126, 262, 22, 10)}" fill="#E8333A" ${S}/>${eye(120, 262, 2.6)}${eye(132, 262, 2.6)}
-     <circle cx="118" cy="72" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle cx="128" cy="46" r="6" fill="none" stroke="#fff" stroke-width="3"/>
-     <circle cx="214" cy="96" r="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="226" cy="76" r="4" fill="none" stroke="#fff" stroke-width="3"/>`},
-  {id:'arco-íris', art:
-    `<rect width="400" height="300" fill="#BDE6FF"/>${sunFace(58, 58, 26)}` +
-    RB.map((c, i) => `<path d="M${50 + i * 18} 235A${150 - i * 18} ${150 - i * 18} 0 0 1 ${350 - i * 18} 235" fill="none" stroke="${c}" stroke-width="18"/>`).join('') +
-    puffs([[42, 228, 20], [70, 218, 26], [100, 230, 20]], '#fff') + puffs([[300, 230, 20], [330, 218, 26], [358, 228, 20]], '#fff') +
-    `<path d="M0 252Q120 218 220 252Q320 282 400 242V300H0Z" fill="#6CCB5F" ${S}/>` +
-    fig('flor', 92, 246, .42, '#FF6FB1') + fig('flor', 170, 258, .34, '#8E4FE0') + fig('flor', 286, 256, .4, '#2F7CF6')},
-  {id:'noite', art:
-    `<rect width="400" height="300" fill="#2C3E7A"/>` +
-    [[50, 45, 9], [140, 30, 7], [230, 72, 8], [95, 112, 6], [382, 140, 7], [262, 30, 6], [30, 152, 6], [360, 200, 5]].map(([x, y, r]) => `<path d="${starD(x, y, r, r * .45)}" fill="#FFE27A"/>`).join('') +
-    `<circle cx="322" cy="68" r="38" fill="#FFF3B0" ${S}/><circle cx="341" cy="56" r="33" fill="#2C3E7A"/>
-     <path d="M0 238Q200 196 400 238V300H0Z" fill="#4A62A8" ${S}/>` + fig('gato', 128, 128, 1.45)},
-  {id:'festa', art:
-    `<rect width="400" height="300" fill="#FFE8F0"/><path d="M0 18Q200 48 400 18" fill="none" ${S}/>` +
-    Array.from({length:10}, (_, i) => { const x = i * 40 + 20, t = x / 400, y = r1(18 + 60 * t * (1 - t)); return `<path d="M${x - 14} ${y}L${x + 14} ${y}L${x} ${y + 26}Z" fill="${RB[i % 6]}" ${S}/>`; }).join('') +
-    `<path d="M58 132Q48 170 62 214M342 124Q352 170 338 214M306 160Q298 190 304 214" fill="none" ${S}/>
-     <ellipse cx="58" cy="100" rx="24" ry="30" fill="#E8333A" ${S}/><ellipse cx="342" cy="92" rx="24" ry="30" fill="#2F7CF6" ${S}/><ellipse cx="306" cy="132" rx="20" ry="26" fill="#FFD21F" ${S}/>
-     <rect x="30" y="238" width="340" height="18" rx="6" fill="#A0673A" ${S}/>
-     <rect x="110" y="172" width="180" height="68" rx="8" fill="#FF6FB1" ${S}/><rect x="140" y="124" width="120" height="50" rx="8" fill="#FFF4E4" ${S}/>
-     <path d="M140 140Q150 152 160 140Q170 152 180 140Q190 152 200 140Q210 152 220 140Q230 152 240 140Q250 152 260 140" fill="none" stroke="#FF6FB1" stroke-width="6"/>
-     <rect x="166" y="94" width="10" height="30" rx="2" fill="#2F7CF6" ${S}/><rect x="195" y="94" width="10" height="30" rx="2" fill="#2DB84B" ${S}/><rect x="224" y="94" width="10" height="30" rx="2" fill="#FFD21F" ${S}/>
-     <path d="M171 90Q164 82 171 70Q178 82 171 90Z" fill="#FF8A1F" ${S}/><path d="M200 90Q193 82 200 70Q207 82 200 90Z" fill="#FF8A1F" ${S}/><path d="M229 90Q222 82 229 70Q236 82 229 90Z" fill="#FF8A1F" ${S}/>` +
-    [140, 180, 220, 260].map(x => `<circle cx="${x}" cy="206" r="7" fill="#fff" ${S}/>`).join('')},
-  {id:'estrada', art:
-    `<rect width="400" height="300" fill="#9ED8FF"/>${sunFace(350, 52, 26)}` + puffs([[90, 60, 15], [110, 50, 19], [132, 60, 15]], '#fff') +
-    `<rect y="180" width="400" height="120" fill="#6CCB5F"/><path d="M0 180H400" fill="none" ${S}/>
-     <rect x="50" y="140" width="14" height="52" rx="3" fill="#8B5A2B" ${S}/><rect x="330" y="136" width="14" height="56" rx="3" fill="#8B5A2B" ${S}/>` +
-    puffs([[57, 124, 24], [38, 142, 18], [76, 142, 18]], '#2DB84B') + puffs([[337, 120, 24], [318, 138, 18], [356, 138, 18]], '#2DB84B') +
-    `<rect x="-4" y="214" width="408" height="54" fill="#6B6F7A" ${S}/>` +
-    [10, 70, 130, 190, 250, 310, 370].map(x => `<rect x="${x}" y="238" width="34" height="6" rx="3" fill="#fff"/>`).join('') +
-    `<g transform="translate(96 92)">
-      <path d="M28 136V114Q30 102 44 100L66 98L84 70H130L150 98L164 100Q178 103 178 118V136H168A24 24 0 0 0 120 136H88A24 24 0 0 0 40 136Z" fill="#E8333A" ${S}/>
-      <path d="M90 78H124L140 98H76Z" fill="#BDE6FF" ${S}/><path d="M107 78V128" fill="none" ${S}/><circle cx="170" cy="112" r="5" fill="#FFD21F" ${S}/>
-      <circle cx="64" cy="138" r="19" fill="#2B2B2B" ${S}/><circle cx="144" cy="138" r="19" fill="#2B2B2B" ${S}/><circle cx="64" cy="138" r="7" fill="#D0D4DC"/><circle cx="144" cy="138" r="7" fill="#D0D4DC"/>
-     </g>`}
+     [16, 56, 96, 136, 176].map(x => `<rect x="${x}" y="192" width="11" height="46" rx="3" fill="#F3E3C3" ${S}/>`).join(''),
+   actors:[sun(345, 55, 30),
+     {a:puffs([[70, 55, 16], [92, 45, 20], [116, 55, 16]], '#fff'), p:[92, 50], k:'drift'},
+     {a:puffs([[200, 40, 12], [218, 33, 15], [236, 40, 12]], '#fff'), p:[218, 36], k:'drift', ph:2},
+     {a:fig('vaca', 22, 158, .95), p:[69, 250], k:'bounce'},
+     {a:fig('porco', 130, 190, .8), p:[170, 270], k:'bounce', ph:1.3},
+     {a:fig('pato', 322, 214, .62), p:[353, 276], k:'hop', ph:.6}]},
+  {id:'fundo do mar', snd:'bubbles',
+   bg:`<rect width="400" height="300" fill="#3FA9F5"/><path d="M0 252Q100 232 200 252Q300 272 400 246V300H0Z" fill="#F6D58E" ${S}/>`,
+   actors:[
+     {a:`<path d="M60 258Q44 225 62 200Q80 175 60 145" fill="none" stroke="#2DB84B" stroke-width="12" stroke-linecap="round"/>`, p:[60, 258], k:'sway'},
+     {a:`<path d="M84 258Q96 236 86 214" fill="none" stroke="#1FA34A" stroke-width="10" stroke-linecap="round"/>`, p:[84, 258], k:'sway', ph:1},
+     {a:`<path d="M350 255Q366 225 348 200Q332 178 350 150" fill="none" stroke="#2DB84B" stroke-width="12" stroke-linecap="round"/>`, p:[350, 255], k:'sway', ph:2},
+     {a:`<path d="M150 104Q160 84 178 102" fill="#FF8A1F" ${S}/><path d="M206 135L242 108L242 162Z" fill="#FF8A1F" ${S}/>
+       <ellipse cx="160" cy="135" rx="52" ry="34" fill="#FF8A1F" ${S}/><path d="M170 103Q178 135 170 167M186 108Q192 135 186 162" fill="none" ${S}/>
+       ${eye(132, 126, 6)}<path d="M110 143Q116 146 121 141" fill="none" ${S}/>`, p:[175, 135], k:'swim'},
+     {a:`<path d="M266 80L244 64L244 96Z" fill="#FF6FB1" ${S}/><ellipse cx="295" cy="80" rx="31" ry="20" fill="#FF6FB1" ${S}/>${eye(310, 75, 4.5)}`, p:[285, 80], k:'swim', ph:2},
+     {a:`<path d="M326 195L348 180L348 210Z" fill="#FFD21F" ${S}/><ellipse cx="300" cy="195" rx="28" ry="18" fill="#FFD21F" ${S}/>${eye(286, 190, 4)}`, p:[315, 195], k:'swim', ph:4},
+     {a:`<path d="${starD(126, 262, 22, 10)}" fill="#E8333A" ${S}/>${eye(120, 262, 2.6)}${eye(132, 262, 2.6)}`, p:[126, 262], k:'wiggle'},
+     {a:`<circle cx="118" cy="72" r="9" fill="none" stroke="#fff" stroke-width="3"/><circle cx="128" cy="46" r="6" fill="none" stroke="#fff" stroke-width="3"/>
+       <circle cx="214" cy="96" r="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="226" cy="76" r="4" fill="none" stroke="#fff" stroke-width="3"/>`, p:[170, 70], k:'float'}]},
+  {id:'arco-íris', snd:'harp',
+   bg:`<rect width="400" height="300" fill="#BDE6FF"/>` +
+     RB.map((c, i) => `<path d="M${50 + i * 18} 235A${150 - i * 18} ${150 - i * 18} 0 0 1 ${350 - i * 18} 235" fill="none" stroke="${c}" stroke-width="18"/>`).join('') +
+     `<path d="M0 252Q120 218 220 252Q320 282 400 242V300H0Z" fill="#6CCB5F" ${S}/>`,
+   actors:[sun(58, 58, 26),
+     {a:puffs([[42, 228, 20], [70, 218, 26], [100, 230, 20]], '#fff'), p:[70, 226], k:'float'},
+     {a:puffs([[300, 230, 20], [330, 218, 26], [358, 228, 20]], '#fff'), p:[330, 226], k:'float', ph:1.5},
+     {a:fig('flor', 92, 246, .42, '#FF6FB1'), p:[113, 288], k:'sway'},
+     {a:fig('flor', 170, 258, .34, '#8E4FE0'), p:[187, 292], k:'sway', ph:1},
+     {a:fig('flor', 286, 256, .4, '#2F7CF6'), p:[306, 296], k:'sway', ph:2}]},
+  {id:'noite', snd:'meow',
+   bg:`<rect width="400" height="300" fill="#2C3E7A"/><path d="M0 238Q200 196 400 238V300H0Z" fill="#4A62A8" ${S}/>`,
+   actors:[
+     ...[[50, 45, 9], [140, 30, 7], [230, 72, 8], [95, 112, 6], [382, 140, 7], [262, 30, 6], [30, 152, 6], [360, 200, 5]].map(([x, y, r], i) =>
+       ({a:`<path d="${starD(x, y, r, r * .45)}" fill="#FFE27A"/>`, p:[x, y], k:'twinkle', ph:i * .9})),
+     {a:`<circle cx="322" cy="68" r="38" fill="#FFF3B0" ${S}/><circle cx="341" cy="56" r="33" fill="#2C3E7A"/>`, p:[322, 68], k:'float'},
+     {a:fig('gato', 128, 128, 1.45), p:[200, 273], k:'hop'}]},
+  {id:'festa', snd:'party',
+   bg:`<rect width="400" height="300" fill="#FFE8F0"/><rect x="30" y="238" width="340" height="18" rx="6" fill="#A0673A" ${S}/>`,
+   actors:[
+     {a:`<path d="M0 18Q200 48 400 18" fill="none" ${S}/>` + Array.from({length:10}, (_, i) => { const x = i * 40 + 20, t = x / 400, y = r1(18 + 60 * t * (1 - t)); return `<path d="M${x - 14} ${y}L${x + 14} ${y}L${x} ${y + 26}Z" fill="${RB[i % 6]}" ${S}/>`; }).join(''), p:[200, 0], k:'swing'},
+     {a:`<path d="M58 132Q48 170 62 214" fill="none" ${S}/><ellipse cx="58" cy="100" rx="24" ry="30" fill="#E8333A" ${S}/>`, p:[62, 214], k:'sway'},
+     {a:`<path d="M342 124Q352 170 338 214" fill="none" ${S}/><ellipse cx="342" cy="92" rx="24" ry="30" fill="#2F7CF6" ${S}/>`, p:[338, 214], k:'sway', ph:1.2},
+     {a:`<path d="M306 160Q298 190 304 214" fill="none" ${S}/><ellipse cx="306" cy="132" rx="20" ry="26" fill="#FFD21F" ${S}/>`, p:[304, 214], k:'sway', ph:2.4},
+     {a:`<rect x="110" y="172" width="180" height="68" rx="8" fill="#FF6FB1" ${S}/><rect x="140" y="124" width="120" height="50" rx="8" fill="#FFF4E4" ${S}/>
+       <path d="M140 140Q150 152 160 140Q170 152 180 140Q190 152 200 140Q210 152 220 140Q230 152 240 140Q250 152 260 140" fill="none" stroke="#FF6FB1" stroke-width="6"/>
+       <rect x="166" y="94" width="10" height="30" rx="2" fill="#2F7CF6" ${S}/><rect x="195" y="94" width="10" height="30" rx="2" fill="#2DB84B" ${S}/><rect x="224" y="94" width="10" height="30" rx="2" fill="#FFD21F" ${S}/>` +
+       [140, 180, 220, 260].map(x => `<circle cx="${x}" cy="206" r="7" fill="#fff" ${S}/>`).join(''), p:[200, 240], k:'breathe'},
+     ...[171, 200, 229].map((x, i) => ({a:`<path d="M${x} 90Q${x - 7} 82 ${x} 70Q${x + 7} 82 ${x} 90Z" fill="#FF8A1F" ${S}/>`, p:[x, 90], k:'flicker', ph:i}))]},
+  {id:'estrada', snd:'horn',
+   bg:`<rect width="400" height="300" fill="#9ED8FF"/><rect y="180" width="400" height="120" fill="#6CCB5F"/><path d="M0 180H400" fill="none" ${S}/>
+     <rect x="-4" y="214" width="408" height="54" fill="#6B6F7A" ${S}/>` + [10, 70, 130, 190, 250, 310, 370].map(x => `<rect x="${x}" y="238" width="34" height="6" rx="3" fill="#fff"/>`).join(''),
+   actors:[sun(350, 52, 26),
+     {a:puffs([[90, 60, 15], [110, 50, 19], [132, 60, 15]], '#fff'), p:[110, 56], k:'drift'},
+     {a:`<rect x="50" y="140" width="14" height="52" rx="3" fill="#8B5A2B" ${S}/>` + puffs([[57, 124, 24], [38, 142, 18], [76, 142, 18]], '#2DB84B'), p:[57, 192], k:'sway'},
+     {a:`<rect x="330" y="136" width="14" height="56" rx="3" fill="#8B5A2B" ${S}/>` + puffs([[337, 120, 24], [318, 138, 18], [356, 138, 18]], '#2DB84B'), p:[337, 192], k:'sway', ph:1.5},
+     {a:`<g transform="translate(96 92)">
+        <path d="M28 136V114Q30 102 44 100L66 98L84 70H130L150 98L164 100Q178 103 178 118V136H168A24 24 0 0 0 120 136H88A24 24 0 0 0 40 136Z" fill="#E8333A" ${S}/>
+        <path d="M90 78H124L140 98H76Z" fill="#BDE6FF" ${S}/><path d="M107 78V128" fill="none" ${S}/><circle cx="170" cy="112" r="5" fill="#FFD21F" ${S}/>
+        <circle cx="64" cy="138" r="19" fill="#2B2B2B" ${S}/><circle cx="144" cy="138" r="19" fill="#2B2B2B" ${S}/><circle cx="64" cy="138" r="7" fill="#D0D4DC"/><circle cx="144" cy="138" r="7" fill="#D0D4DC"/></g>`, p:[200, 240], k:'drive'}]},
+  {id:'dinossauro', snd:'roar',
+   bg:`<rect width="400" height="300" fill="#BDE6FF"/>
+     <path d="M250 225L298 118H332L380 225Z" fill="#A0673A" ${S}/><path d="M298 118H332L338 140Q328 132 321 146Q313 134 305 144Q300 132 292 140Z" fill="#FF8A1F" ${S}/>
+     <path d="M0 225Q200 196 400 225V300H0Z" fill="#A8D86E" ${S}/>`,
+   actors:[sun(60, 58, 26),
+     {a:puffs([[315, 96, 11], [330, 80, 13], [312, 62, 10]], '#D0D4DC'), p:[318, 100], k:'float'},
+     {a:`<path d="M58 232Q48 186 68 142" fill="none" stroke="#8B5A2B" stroke-width="11" stroke-linecap="round"/>
+       <path d="M68 142Q40 124 20 136Q44 134 68 142Z" fill="#2DB84B" ${S}/><path d="M68 142Q96 122 116 134Q92 134 68 142Z" fill="#2DB84B" ${S}/>
+       <path d="M68 142Q56 112 36 108Q56 122 68 142Z" fill="#2DB84B" ${S}/><path d="M68 142Q84 112 104 106Q84 122 68 142Z" fill="#2DB84B" ${S}/>
+       <circle cx="62" cy="150" r="6" fill="#8B5A2B" ${S}/><circle cx="74" cy="152" r="6" fill="#8B5A2B" ${S}/>`, p:[58, 232], k:'sway'},
+     {a:`<g transform="translate(90 70)"><path d="M66 110Q60 90 58 72Q46 66 44 56Q44 40 62 38Q80 36 86 50Q90 70 94 92Q122 78 152 98Q172 110 192 104Q178 128 152 134L152 160H134L132 140Q116 144 102 140L102 160H84L84 136Q68 128 66 110Z" fill="#4CC45B" ${S}/>
+       <circle cx="112" cy="106" r="7" fill="#2DB84B"/><circle cx="134" cy="113" r="6" fill="#2DB84B"/><circle cx="121" cy="125" r="5" fill="#2DB84B"/>
+       ${eye(62, 50, 4.4)}<path d="M46 60Q52 64 58 61" fill="none" ${S}/>${cheek(70, 58)}</g>`, p:[208, 230], k:'hop'}]},
+  {id:'castelo', snd:'fanfare',
+   bg:`<rect width="400" height="300" fill="#FBD9EC"/>
+     <rect x="88" y="92" width="54" height="140" fill="#B39DFF" ${S}/><rect x="258" y="92" width="54" height="140" fill="#B39DFF" ${S}/>
+     <rect x="132" y="122" width="136" height="110" fill="#C9B6FF" ${S}/><rect x="172" y="80" width="56" height="44" fill="#B39DFF" ${S}/>
+     <path d="M82 94L115 40L148 94Z" fill="#FF6FB1" ${S}/><path d="M252 94L285 40L318 94Z" fill="#FF6FB1" ${S}/><path d="M166 82L200 30L234 82Z" fill="#FF6FB1" ${S}/>
+     <path d="M182 232V196Q200 172 218 196V232Z" fill="#8B5A2B" ${S}/>
+     <circle cx="115" cy="132" r="9" fill="#FFF4E4" ${S}/><circle cx="285" cy="132" r="9" fill="#FFF4E4" ${S}/><circle cx="200" cy="104" r="8" fill="#FFF4E4" ${S}/>
+     <path d="M0 240Q200 212 400 240V300H0Z" fill="#6CCB5F" ${S}/><path d="M184 232Q190 268 168 300H232Q210 268 216 232Z" fill="#F6D58E" ${S}/>`,
+   actors:[
+     {a:flag(115, 40, '#FFD21F'), p:[115, 40], k:'wiggle'}, {a:flag(285, 40, '#2DB84B'), p:[285, 40], k:'wiggle', ph:1}, {a:flag(200, 30, '#2F7CF6'), p:[200, 30], k:'wiggle', ph:2},
+     {a:puffs([[40, 60, 13], [58, 52, 16], [76, 60, 13]], '#fff'), p:[58, 58], k:'drift'},
+     {a:puffs([[330, 66, 13], [348, 58, 16], [366, 66, 13]], '#fff'), p:[348, 62], k:'drift', ph:2},
+     ...[[36, 150, 8], [364, 160, 9], [150, 40, 7], [252, 34, 6]].map(([x, y, r], i) => ({a:`<path d="${starD(x, y, r, r * .45)}" fill="#FFD21F"/>`, p:[x, y], k:'twinkle', ph:i}))]},
+  {id:'praia', snd:'waves',
+   bg:`<rect width="400" height="300" fill="#9ED8FF"/><rect y="150" width="400" height="70" fill="#2F9BE0"/><path d="M0 150H400" fill="none" ${S}/>
+     <path d="M0 212Q200 190 400 212V300H0Z" fill="#F6D58E" ${S}/>
+     <path d="M250 262L256 236H284L290 262Z" fill="#FFD21F" ${S}/><path d="M256 236Q270 220 284 236" fill="none" ${S}/>`,
+   actors:[sun(62, 58, 26),
+     {a:`<path d="M10 172Q30 164 50 172Q70 180 90 172M150 190Q170 182 190 190Q210 198 230 190M280 176Q300 168 320 176Q340 184 360 176" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`, p:[200, 180], k:'drift'},
+     {a:`<path d="M305 150V104" fill="none" ${S}/><path d="M308 106V146H336Z" fill="#fff" ${S}/><path d="M270 150H340L330 166H280Z" fill="#E8333A" ${S}/>`, p:[305, 160], k:'float'},
+     {a:`<path d="M128 264L142 182" fill="none" stroke="#2B2320" stroke-width="4" stroke-linecap="round"/><path d="M92 198Q136 140 188 204Q172 192 158 200Q144 190 128 198Q112 190 92 198Z" fill="#FF6FB1" ${S}/>`, p:[128, 264], k:'sway'},
+     {a:`<circle cx="174" cy="252" r="8" fill="#E8333A" ${S}/><circle cx="226" cy="252" r="8" fill="#E8333A" ${S}/>
+       <path d="M184 274L178 282M196 276L194 284M204 276L206 284M216 274L222 282M192 250V238M208 250V238" fill="none" ${S}/>
+       <ellipse cx="200" cy="262" rx="22" ry="14" fill="#E8333A" ${S}/>${eye(192, 236, 4)}${eye(208, 236, 4)}<path d="M194 266Q200 270 206 266" fill="none" ${S}/>`, p:[200, 276], k:'walk'},
+     {a:`<path d="${starD(345, 262, 18, 8)}" fill="#FF8A1F" ${S}/>`, p:[345, 262], k:'wiggle'}]},
+  {id:'jardim', snd:'harp',
+   bg:`<rect width="400" height="300" fill="#CDEBFF"/><path d="M0 205Q200 180 400 205V300H0Z" fill="#6CCB5F" ${S}/>`,
+   actors:[sun(340, 56, 26),
+     {a:gardenFlower(64, 172, '#FF6FB1'), p:[64, 300], k:'sway'},
+     {a:gardenFlower(146, 196, '#8E4FE0'), p:[146, 300], k:'sway', ph:1},
+     {a:gardenFlower(250, 184, '#E8333A'), p:[250, 300], k:'sway', ph:2},
+     {a:gardenFlower(336, 204, '#2F7CF6'), p:[336, 300], k:'sway', ph:3},
+     {a:butterfly(120, 100, '#FFD21F'), p:[120, 100], k:'flutter'},
+     {a:butterfly(270, 84, '#FF8A1F'), p:[270, 84], k:'flutter', ph:2},
+     {a:`<ellipse cx="194" cy="128" rx="8" ry="11" transform="rotate(-25 194 128)" fill="#fff" ${S}/><ellipse cx="206" cy="128" rx="8" ry="11" transform="rotate(25 206 128)" fill="#fff" ${S}/>
+       <ellipse cx="200" cy="142" rx="17" ry="12" fill="#FFD21F" ${S}/><path d="M195 131V153M205 131V153" fill="none" stroke="#2B2320" stroke-width="4"/>${eye(212, 140, 2.8)}`, p:[200, 142], k:'buzz'}]},
+  {id:'espaço', snd:'whoosh',
+   bg:`<rect width="400" height="300" fill="#1B1D4A"/>` +
+     Array.from({length:34}, (_, i) => `<circle cx="${(i * 97 + 13) % 400}" cy="${(i * 53 + 29) % 300}" r="${1 + (i % 3) * .6}" fill="#fff" opacity=".75"/>`).join('') +
+     `<circle cx="60" cy="300" r="110" fill="#8E4FE0" ${S}/><circle cx="30" cy="236" r="12" fill="#7A3FCC"/><circle cx="110" cy="262" r="9" fill="#7A3FCC"/><circle cx="64" cy="278" r="7" fill="#7A3FCC"/>`,
+   actors:[
+     ...[[40, 50, 8], [140, 26, 6], [372, 150, 8], [250, 250, 7], [356, 252, 6]].map(([x, y, r], i) => ({a:`<path d="${starD(x, y, r, r * .45)}" fill="#FFE27A"/>`, p:[x, y], k:'twinkle', ph:i})),
+     {a:`<circle cx="310" cy="70" r="30" fill="#FF8A1F" ${S}/><ellipse cx="310" cy="70" rx="52" ry="12" transform="rotate(-18 310 70)" fill="none" stroke="#FFD21F" stroke-width="6"/>`, p:[310, 70], k:'float'},
+     {a:`<g transform="translate(150 30) scale(.72)"><path d="M69 118L45 150V170L69 150ZM131 118L155 150V170L131 150Z" fill="#E8333A" ${S}/>
+       <path d="M80 150Q84 172 100 188Q116 172 120 150Z" fill="#FF8A1F" ${S}/><path d="M90 150Q92 165 100 174Q108 165 110 150Z" fill="#FFD21F"/>
+       <path d="M100 20Q131 50 131 110V150H69V110Q69 50 100 20Z" fill="#fff" ${S}/><circle cx="100" cy="80" r="15" fill="#2F7CF6" ${S}/></g>`, p:[222, 105], k:'fly'},
+     {a:`<path d="M88 160L82 146M102 160L108 146" fill="none" ${S}/><circle cx="82" cy="144" r="4" fill="#FFD21F" ${S}/><circle cx="108" cy="144" r="4" fill="#FFD21F" ${S}/>
+       <circle cx="95" cy="172" r="16" fill="#4CC45B" ${S}/>${eye(89, 170, 3.4)}${eye(101, 170, 3.4)}<path d="M89 179Q95 184 101 179" fill="none" ${S}/>`, p:[95, 188], k:'hop'}]},
+  {id:'quintal', snd:'woof',
+   bg:`<rect width="400" height="300" fill="#A9DEFF"/>` +
+     Array.from({length:12}, (_, i) => { const x = i * 34; return `<path d="M${x + 4} 205V150L${x + 15} 138L${x + 26} 150V205Z" fill="#fff" ${S}/>`; }).join('') +
+     `<rect x="-4" y="160" width="408" height="10" fill="#fff" ${S}/>
+     <rect y="200" width="400" height="100" fill="#6CCB5F"/><path d="M0 200H400" fill="none" ${S}/>
+     <path d="M250 250V180L300 140L350 180V250Z" fill="#E8333A" ${S}/><path d="M240 184L300 134L360 184" fill="none" stroke="#8B5A2B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M282 250V212Q300 192 318 212V250Z" fill="#3B2F2A"/>
+     <circle cx="158" cy="262" r="5" fill="#fff" ${S}/><circle cx="158" cy="272" r="5" fill="#fff" ${S}/><circle cx="190" cy="262" r="5" fill="#fff" ${S}/><circle cx="190" cy="272" r="5" fill="#fff" ${S}/>
+     <rect x="158" y="262" width="32" height="10" fill="#fff"/><path d="M160 262H188M160 272H188" fill="none" ${S}/>`,
+   actors:[sun(352, 50, 24),
+     {a:puffs([[70, 50, 13], [88, 42, 16], [106, 50, 13]], '#fff'), p:[88, 48], k:'drift'},
+     {a:fig('gato', 168, 92, .6), p:[198, 152], k:'wiggle'},
+     {a:fig('cachorro', 30, 150, 1.0), p:[80, 250], k:'bounce'},
+     {a:`<circle cx="226" cy="262" r="14" fill="#2F7CF6" ${S}/><path d="M213 262H239" fill="none" stroke="#fff" stroke-width="4"/>`, p:[226, 276], k:'bounce', ph:1.6}]}
 ];
 
 /* SVG -> formas para o canvas (com grupos e transformações) */
@@ -248,15 +344,49 @@ function drawArt(c, ops){
     c.restore();
   }
 }
-SCENES.forEach(s => { s.ops = parseArt(s.art); });
+SCENES.forEach(s => { s.bgOps = parseArt(s.bg); s.actors.forEach(a => { a.ops = parseArt(a.a); }); });
+
+/* jeitos de se mexer (em unidades da cena 400x300) */
+function anim(k, t, ph){
+  const o = {dx:0, dy:0, r:0, sx:1, sy:1}, s = Math.sin;
+  switch (k){
+    case 'bounce': { const j = Math.abs(s(t * 3.2 + ph)); o.dy = -j * 16; if (j < .22){ o.sx = 1.06; o.sy = .93; } break; }
+    case 'hop': o.dy = -Math.abs(s(t * 4 + ph)) * 7; break;
+    case 'swim': o.dx = s(t * 1.3 + ph) * 26; o.dy = s(t * 2.6 + ph) * 5; o.r = s(t * 2.6 + ph) * .08; break;
+    case 'drive': o.dx = s(t * .9) * 70; o.dy = -Math.abs(s(t * 14)) * 1.6; break;
+    case 'wiggle': o.r = s(t * 7 + ph) * .18; break;
+    case 'sway': o.r = s(t * 2 + ph) * .12; break;
+    case 'swing': o.r = s(t * 2 + ph) * .025; break;
+    case 'float': o.dy = s(t * 1.8 + ph) * 8; o.dx = s(t * .9 + ph) * 4; break;
+    case 'drift': o.dx = s(t * .5 + ph) * 22; break;
+    case 'twinkle': o.sx = o.sy = 1 + .35 * s(t * 5 + ph); break;
+    case 'pulse': o.sx = o.sy = 1 + .07 * s(t * 3 + ph); o.r = s(t * .8 + ph) * .05; break;
+    case 'breathe': o.sy = 1 + .02 * s(t * 4 + ph); o.sx = 1 - .01 * s(t * 4 + ph); break;
+    case 'flicker': o.sx = 1 + .12 * s(t * 23 + ph); o.sy = 1 + .18 * s(t * 17 + ph); break;
+    case 'flutter': o.dx = s(t * 1.1 + ph) * 40; o.dy = s(t * 2.2 + ph) * 18; o.sx = .55 + .45 * Math.abs(Math.cos(t * 9 + ph)); break;
+    case 'buzz': o.dx = s(t * 1.7 + ph) * 55; o.dy = s(t * 5 + ph) * 10; break;
+    case 'fly': o.dy = s(t * 1.6 + ph) * 14; o.r = s(t * .8 + ph) * .06; break;
+    case 'walk': o.dx = s(t * 1.5 + ph) * 40; o.r = s(t * 10 + ph) * .06; break;
+  }
+  return o;
+}
+function drawActor(c, a, t){
+  const o = t == null ? null : anim(a.k, t, a.ph || 0);
+  if (!o){ drawArt(c, a.ops); return; }
+  const [px, py] = a.p;
+  c.save(); c.translate(px + o.dx, py + o.dy); c.rotate(o.r); c.scale(o.sx, o.sy); c.translate(-px, -py);
+  drawArt(c, a.ops); c.restore();
+}
 
 /* desenha uma figura (cena ou foto) num canvas do tamanho pedido */
-function renderItem(item, w, h){
+function renderItem(item, w, h, withActors = true){
   const c = document.createElement('canvas');
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
   const x = c.getContext('2d');
-  if (item.ops){ x.setTransform(dpr * w / 400, 0, 0, dpr * h / 300, 0, 0); drawArt(x, item.ops); }
-  else { x.drawImage(item.img, 0, 0, c.width, c.height); }
+  if (item.bgOps){
+    x.setTransform(dpr * w / 400, 0, 0, dpr * h / 300, 0, 0); drawArt(x, item.bgOps);
+    if (withActors) for (const a of item.actors) drawActor(x, a, null);
+  } else { x.drawImage(item.img, 0, 0, c.width, c.height); }
   return c;
 }
 
@@ -281,6 +411,41 @@ function tone(type, f0, f1, dur, vol, delay = 0){
 const sndPick = () => tone('sine', 520, 760, 0.1, 0.18);
 const sndSnap = () => { tone('triangle', 880, 880, 0.16, 0.3); tone('triangle', 1318.5, 1318.5, 0.25, 0.26, 0.07); };
 const sndWin = () => [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => tone('triangle', f, f, 0.5, 0.28, i * 0.09));
+/* som de cada cena quando ela ganha vida */
+function voice(type, pts, dur, vol, lp, vib, delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(pts[0][1], t);
+  for (const [tt, fr] of pts.slice(1)) o.frequency.linearRampToValueAtTime(fr, t + tt);
+  if (vib){ const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+  f.type = 'lowpass'; f.frequency.value = lp || 8000;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.08, dur * .2));
+  g.gain.setValueAtTime(vol, t + dur * .7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(dur, vol, lp, delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, buf = a.createBuffer(1, Math.round(a.sampleRate * dur), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t);
+}
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+const SND = {
+  moo: () => voice('sawtooth', [[0, 170], [.25, 150], [1.1, 112]], 1.2, .32, 520),
+  bubbles: () => { for (let i = 0; i < 7; i++) voice('sine', [[0, 300 + Math.random() * 300], [.08, 900 + Math.random() * 500]], .12, .25, 6000, null, i * .09); },
+  harp: () => PENTA.forEach((f, i) => voice('triangle', [[0, f]], .7, .2, 6000, null, i * .07)),
+  meow: () => voice('triangle', [[0, 520], [.18, 880], [.6, 470]], .7, .34, 2500, [6, 12]),
+  party: () => { voice('sawtooth', [[0, 330], [.15, 520], [.6, 500]], .7, .2, 1800, [9, 20]); tone('triangle', 1046.5, 1046.5, .3, .2, .7); tone('triangle', 1318.5, 1318.5, .4, .2, .8); },
+  horn: () => { voice('square', [[0, 392]], .16, .2, 1500); voice('square', [[0, 392]], .3, .2, 1500, null, .24); },
+  roar: () => voice('sawtooth', [[0, 110], [.3, 150], [1.1, 70]], 1.2, .38, 600, [7, 10]),
+  fanfare: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => voice('sawtooth', [[0, f]], i === 3 ? .6 : .18, .18, 2200, null, i * .16)),
+  waves: () => { noise(2.2, .25, 700); voice('sine', [[0, 1400], [.25, 1900], [.5, 1500]], .5, .06, 4000, null, .6); },
+  whoosh: () => voice('sine', [[0, 200], [.6, 1200], [1.4, 260]], 1.5, .28, 5000, [5, 30]),
+  woof: () => { voice('square', [[0, 300], [.12, 170]], .16, .28, 900); voice('square', [[0, 300], [.12, 170]], .16, .28, 900, null, .28); }
+};
 
 /* ---------- peças de encaixe ---------- */
 const TAB = [[.40, 0, .42, .06, .38, .12], [.33, .22, .42, .30, .50, .30], [.58, .30, .67, .22, .62, .12], [.58, .06, .60, 0, .65, 0]];
@@ -385,7 +550,30 @@ function drawBoard(full){
   bc.setLineDash([7, 7]); bc.lineWidth = 2; bc.strokeStyle = 'rgba(59,47,42,.28)';
   for (const pc of p.pieces) bc.stroke(pc.path);
   bc.setLineDash([]);
+  for (const pc of p.pieces) if (pc.near && !pc.locked){        // a peça está perto: o lugar dela acende
+    bc.fillStyle = 'rgba(255,255,255,.6)'; bc.fill(pc.path);
+    bc.lineWidth = 6; bc.strokeStyle = '#FFD21F'; bc.stroke(pc.path);
+  }
 }
+const snapDist = () => Math.max(44, puzzle.T * 0.45);           // bem generoso: basta soltar perto
+
+/* figura completa ganhando vida */
+let animRAF = 0, visible = true;
+function startAnim(){
+  cancelAnimationFrame(animRAF);
+  const p = puzzle;
+  if (!p.item.bgOps){ drawBoard(true); return; }                 // foto: fica parada
+  const bg = renderItem(p.item, p.L.bw, p.L.bh, false), bc = boardC.getContext('2d'), t0 = performance.now();
+  const step = now => {
+    if (puzzle !== p || !p.done || stage.hidden || !visible) return;
+    bc.setTransform(1, 0, 0, 1, 0, 0); bc.drawImage(bg, 0, 0);
+    bc.setTransform(dpr * p.L.bw / 400, 0, 0, dpr * p.L.bh / 300, 0, 0);
+    for (const a of p.item.actors) drawActor(bc, a, (now - t0) / 1000);
+    animRAF = requestAnimationFrame(step);
+  };
+  animRAF = requestAnimationFrame(step);
+}
+const sceneSound = () => { const s = puzzle && puzzle.item.snd; if (s && SND[s]) SND[s](); };
 
 function startPuzzle(item){
   chooser.hidden = true; stage.hidden = false;
@@ -403,8 +591,13 @@ function localPt(pc, x, y){                       // ponto da tela -> ponto dent
 function hitPiece(pc, x, y){ const {lx, ly} = localPt(pc, x, y); return hitCtx.isPointInPath(pc.path, lx + pc.cx - pc.m, ly + pc.cy - pc.m); }
 stage.addEventListener('pointerdown', e => {
   e.preventDefault(); audio();
-  if (!puzzle || puzzle.done) return;
+  if (!puzzle) return;
   const {x, y} = pt(e);
+  if (puzzle.done){                                  // tocar na figura pronta: repete o som e a festa
+    const L = puzzle.L;
+    if (x > L.bx && x < L.bx + L.bw && y > L.by && y < L.by + L.bh && !e.target.closest('#end')){ sceneSound(); sparkle(x, y); }
+    return;
+  }
   const order = puzzle.pieces.filter(pc => !pc.locked && ![...drags.values()].some(d => d.pc === pc))
     .sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex));
   for (const pc of order){
@@ -424,12 +617,16 @@ stage.addEventListener('pointermove', e => {
   pc.x = Math.max(-pc.pw * .3, Math.min(L.W - pc.pw * .7, x - d.dx));
   pc.y = Math.max(-pc.ph * .3, Math.min(L.H - pc.ph * .7, y - d.dy));
   place(pc);
+  const near = Math.hypot(pc.x - pc.tx, pc.y - pc.ty) < snapDist();
+  if (near !== !!pc.near){ pc.near = near; drawBoard(false); }
 });
 function drop(e){
   const d = drags.get(e.pointerId); if (!d) return;
   drags.delete(e.pointerId);
   const pc = d.pc; pc.lift = false; pc.el.classList.remove('lift');
-  if (Math.hypot(pc.x - pc.tx, pc.y - pc.ty) < Math.max(30, puzzle.T * 0.24)){   // perto do lugar: gruda
+  const wasNear = pc.near; pc.near = false;
+  if (wasNear) drawBoard(false);
+  if (Math.hypot(pc.x - pc.tx, pc.y - pc.ty) < snapDist()){       // perto do lugar: gruda
     pc.locked = true; pc.x = pc.tx; pc.y = pc.ty;
     pc.el.classList.add('snap'); pc.el.style.zIndex = 1;
     sndSnap(); sparkle(pc.tx + pc.m + (pc.pw - 2 * pc.m) / 2, pc.ty + pc.m + (pc.ph - 2 * pc.m) / 2);
@@ -453,9 +650,9 @@ function sparkle(x, y){
 function win(){
   puzzle.done = true;
   setTimeout(() => {
-    drawBoard(true);
+    startAnim();
     puzzle.pieces.forEach(pc => pc.el.classList.add('gone'));
-    sndWin();
+    sndWin(); setTimeout(sceneSound, 750);
     for (let k = 0; k < 46; k++){
       const c = document.createElement('div'); c.className = 'conf';
       c.style.left = (Math.random() * 100) + 'vw'; c.style.background = RB[k % RB.length];
@@ -478,7 +675,7 @@ new ResizeObserver(() => {
     if (!puzzle || stage.hidden) return;
     const L = layout();
     if (Math.abs(L.W - puzzle.L.W) < 2 && Math.abs(L.H - puzzle.L.H) < 2) return;
-    if (puzzle.done){ build(puzzle.item, puzzle.level, true); drawBoard(true); puzzle.done = true; puzzle.pieces.forEach(pc => pc.el.classList.add('gone')); $('#end').classList.add('show'); }
+    if (puzzle.done){ build(puzzle.item, puzzle.level, true); puzzle.done = true; startAnim(); puzzle.pieces.forEach(pc => pc.el.classList.add('gone')); $('#end').classList.add('show'); }
     else build(puzzle.item, puzzle.level, true);
   });
 }).observe(stage);
@@ -596,7 +793,10 @@ $('#home').addEventListener('pointerdown', e => {
   if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
   else location.href = 'index.html';
 });
-addEventListener('message', e => { if (e.data && e.data.type === 'hidden'){ exitParent(); drags.clear(); } });
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden'){ exitParent(); drags.clear(); visible = false; }
+  if (e.data && e.data.type === 'shown'){ visible = true; if (puzzle && puzzle.done && !stage.hidden) startAnim(); }
+});
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => { if (!e.target.closest('#chooser')) e.preventDefault(); }, {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());

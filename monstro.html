@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF4E4">
+<title>Monstrinho comilão</title>
+<meta name="claude:search" content="Jogo para criança pequena no iPad: um monstrinho fofo (verde, rosa de um olho, roxo peludo ou azul de três olhos) come as comidinhas que a criança arrasta da cesta até a boca dele. Ele segue a comida com os olhos, mastiga, faz careta com limão e brócolis, cospe a meia, faz festa com biscoito, pede comidas com balão e voz e, depois de arrotar, pede para a criança escovar os dentes dele com uma escova de arrastar.">
+<style>
+/* VOICE: engraçado e carinhoso; nada para ler.
+   IDEA: um monstrinho de pelúcia com fome ao lado de uma cesta de frutas.
+   PICTURE: o monstrinho enorme ocupa a maior parte; a cesta de vime com 6 frutas fica ao lado.
+   COLOUR and TYPE: papel creme #FFF4E4, monstrinho verde-água #3CC7B0 com chifres amarelos, frutas em cores puras.
+   LAYOUT: paisagem = monstro à esquerda, cesta à direita; retrato = monstro em cima, cesta embaixo. */
+:root{color-scheme:light;--bg:#FFF4E4;--ink:#3B2F2A;--btn:min(64px,9vmin)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none}
+body{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+@media (orientation:portrait){body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.35fr) minmax(0,1fr)}}
+button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;outline:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;
+  display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.13)}
+#home svg{width:58%;height:58%;pointer-events:none}
+#mArea{position:relative}
+#monster{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#body,#belly,.eye,#all,#armL,#armR{transform-box:fill-box}
+#body{transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.02,.985)}}
+#belly{transform-origin:50% 50%;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+.eye{transform-origin:50% 50%}
+.eye.blink{animation:blink .18s ease-in-out}
+@keyframes blink{50%{transform:scaleY(.08)}}
+.happyEye,.sourEye{display:none}
+#monster.happy .eye,#monster.sour .eye{display:none}
+#monster.happy .happyEye{display:inline}
+#monster.sour .sourEye{display:inline}
+#monster.sour #body{animation:shiver .09s linear infinite}
+@keyframes shiver{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#monster.jump #all{animation:jump .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes jump{40%{transform:translateY(-12%)}}
+#monster .wave{transform-origin:50% 100%;animation:wave .3s ease-in-out 4 alternate}
+@keyframes wave{to{transform:rotate(-22deg)}}
+#all{transform-origin:50% 100%}
+#swap{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + var(--btn) + 14px);width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;
+  display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.13)}
+#swap svg{width:80%;height:80%;pointer-events:none}
+#monster.poof{animation:poof .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes poof{0%{transform:scale(.55);opacity:.2}}
+.brushing .basket,.brushing .fruit,.brushing #bubble{visibility:hidden}
+.foam{animation:foam 1.2s ease-out forwards}
+@keyframes foam{60%{opacity:.9}100%{opacity:0}}
+.dirt{transition:opacity .15s linear}
+.brush{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;filter:drop-shadow(0 6px 5px rgba(0,0,0,.2));transition:opacity .5s ease,transform .5s ease}
+.brush.drag{transition:none;filter:drop-shadow(0 14px 12px rgba(0,0,0,.28))}
+.brush svg{width:100%;height:100%;pointer-events:none;overflow:visible;transform-origin:70% 50%;animation:nudge 1.4s ease-in-out infinite}
+.brush.drag svg,.brush.used svg{animation:none}
+@keyframes nudge{50%{transform:rotate(-8deg) translateX(-6px)}}
+#bubble{position:absolute;top:2%;right:2%;width:min(150px,22vmin);aspect-ratio:1;border-radius:50%;background:#fff;display:none;place-items:center;
+  box-shadow:0 6px 16px rgba(120,80,30,.18);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+#bubble.show{display:grid}
+#bubble::after{content:"";position:absolute;left:4%;bottom:-6%;width:24%;height:24%;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(120,80,30,.15)}
+#bubble svg{width:66%;height:66%;pointer-events:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.float{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:25;animation:up 1.3s ease-out forwards}
+@keyframes up{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-150px) scale(1.1);opacity:0}}
+</style>
+<button id="home" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
+<section id="mArea">
+  <svg id="monster" viewBox="0 0 400 430" preserveAspectRatio="xMidYMid meet" stroke="#2B2320" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <g id="all"></g>
+  </svg>
+  <div id="bubble"></div>
+</section>
+<button id="swap" aria-label="Trocar monstrinho"></button>
+
+<style>
+#bArea{position:relative;display:grid;place-items:center}
+.basket{position:relative;width:min(100%,520px);aspect-ratio:1.35;border-radius:36px 36px 70px 70px;padding:6% 5% 7%;
+  background:repeating-linear-gradient(45deg,#D9A066 0 14px,#C98B4E 14px 28px);box-shadow:inset 0 -12px 0 rgba(0,0,0,.12),0 10px 24px rgba(120,80,30,.22);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4%}
+@media (orientation:portrait){.basket{width:min(100%,640px);aspect-ratio:1.8}}
+.basket::before{content:"";position:absolute;left:8%;right:8%;top:-9%;height:22%;border:12px solid #A0673A;border-bottom:0;border-radius:200px 200px 0 0}
+.slot{border-radius:24px;background:rgba(255,244,228,.35)}
+#layer{position:fixed;inset:0;pointer-events:none;z-index:20}
+.fruit{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.18));transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .25s ease}
+.fruit svg{width:100%;height:100%;pointer-events:none;overflow:visible}
+.fruit.drag{transition:none;filter:drop-shadow(0 14px 12px rgba(0,0,0,.28));z-index:5}
+.fruit.eat{transition:transform .25s ease-in,opacity .25s ease-in}
+</style>
+<section id="bArea"><div class="basket" id="basket">
+  <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
+</div></section>
+<div id="layer"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const r1 = v => Math.round(v * 10) / 10;
+const svg = $('#monster');
+const S = 'stroke="#2B2320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+
+/* ---------- comidinhas (desenhos originais, 100x100) ---------- */
+const FOODS = {
+  'maçã': {k:'fruit', s:`<path d="M50 30C38 22 16 26 16 52C16 76 34 92 50 86C66 92 84 76 84 52C84 26 62 22 50 30Z" fill="#E8333A" ${S}/><path d="M50 30Q50 18 56 9" fill="none" ${S}/><path d="M54 20Q68 7 80 15Q67 27 54 20Z" fill="#2DB84B" ${S}/><ellipse cx="32" cy="46" rx="6" ry="11" fill="#fff" opacity=".45"/>`},
+  'banana': {k:'fruit', s:`<path d="M20 24Q12 70 50 84Q82 92 92 70Q62 74 44 58Q30 44 32 22Z" fill="#FFD21F" ${S}/><path d="M20 24L22 12L33 15L32 22Z" fill="#8B5A2B" ${S}/><path d="M28 34Q30 58 50 72" fill="none" stroke="#E0B300" stroke-width="3" stroke-linecap="round"/>`},
+  'uva': {k:'fruit', s:`<path d="M50 22Q52 12 60 8" fill="none" ${S}/><path d="M54 16Q68 4 80 12Q66 24 54 16Z" fill="#2DB84B" ${S}/>` +
+    [[34, 34], [50, 32], [66, 34], [42, 50], [58, 50], [34, 64], [50, 66], [66, 64], [50, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#8E4FE0" ${S}/>`).join('') +
+    `<circle cx="46" cy="28" r="3" fill="#fff" opacity=".6"/>`},
+  'laranja': {k:'fruit', s:`<circle cx="50" cy="55" r="34" fill="#FF8A1F" ${S}/><path d="M50 21Q50 12 55 8" fill="none" ${S}/><path d="M52 18Q64 6 76 13Q64 24 52 18Z" fill="#2DB84B" ${S}/>
+    <circle cx="38" cy="48" r="2" fill="#D9701A"/><circle cx="60" cy="62" r="2" fill="#D9701A"/><circle cx="48" cy="72" r="2" fill="#D9701A"/><ellipse cx="36" cy="40" rx="5" ry="8" fill="#fff" opacity=".4"/>`},
+  'morango': {k:'fruit', s:`<path d="M50 92C24 76 14 50 20 38C28 24 72 24 80 38C86 50 76 76 50 92Z" fill="#E8333A" ${S}/>` +
+    [[36, 44], [50, 42], [64, 44], [42, 58], [58, 58], [50, 72], [34, 60], [66, 60]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2" ry="3" fill="#FFE27A"/>`).join('') +
+    `<path d="M50 30L38 18L46 28L32 26L44 32L50 24L56 32L68 26L54 28L62 18Z" fill="#2DB84B" ${S}/>`},
+  'melancia': {k:'fruit', s:`<path d="M6 36H94Q94 94 50 94Q6 94 6 36Z" fill="#2DB84B" ${S}/><path d="M14 36H86Q86 84 50 84Q14 84 14 36Z" fill="#FF5A6A"/><path d="M6 36H94" fill="none" ${S}/>` +
+    [[32, 50], [50, 56], [68, 50], [42, 68], [58, 68]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#2B2320"/>`).join('')},
+  'limão': {k:'sour', s:`<ellipse cx="50" cy="56" rx="38" ry="28" fill="#B5E33A" ${S}/><path d="M12 56L5 54M88 56L95 54" ${S}/><path d="M50 28Q52 18 58 14" fill="none" ${S}/><path d="M56 20Q68 10 78 18Q66 28 56 20Z" fill="#2DB84B" ${S}/><ellipse cx="34" cy="48" rx="7" ry="5" fill="#fff" opacity=".4"/>`},
+  'cenoura': {k:'veg', s:`<path d="M72 28Q76 8 68 2Q84 8 82 26Z" fill="#2DB84B" ${S}/><path d="M78 30Q96 18 98 8Q102 28 86 36Z" fill="#2DB84B" ${S}/>
+    <path d="M14 90Q36 54 60 28Q72 18 82 28Q92 38 80 50Q56 74 14 90Z" fill="#FF8A1F" ${S}/><path d="M38 64l9 7M52 49l9 7M64 37l8 7" fill="none" stroke="#D9701A" stroke-width="3" stroke-linecap="round"/>`},
+  'brócolis': {k:'yuck', s:`<path d="M40 92L44 58H56L60 92Z" fill="#9BD86B" ${S}/>` +
+    [[30, 46, 18], [70, 46, 18], [50, 32, 21], [38, 60, 14], [62, 60, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2DB84B" ${S}/>`).join('') +
+    `<circle cx="44" cy="26" r="4" fill="#9BD86B"/><circle cx="26" cy="42" r="3" fill="#9BD86B"/><circle cx="68" cy="40" r="3" fill="#9BD86B"/>`},
+  'pão': {k:'food', s:`<path d="M10 62Q8 28 50 26Q92 28 90 62V80Q90 88 82 88H18Q10 88 10 80Z" fill="#E9A85A" ${S}/><path d="M30 38l8 12M48 34l8 12M66 38l7 12" fill="none" stroke="#B9773A" stroke-width="4" stroke-linecap="round"/><ellipse cx="30" cy="60" rx="8" ry="5" fill="#fff" opacity=".3"/>`},
+  'ovo frito': {k:'food', s:`<path d="M20 50Q10 26 36 22Q52 8 70 22Q94 24 88 52Q96 76 70 82Q48 94 30 80Q8 72 20 50Z" fill="#fff" ${S}/><circle cx="50" cy="52" r="17" fill="#FFC21F" ${S}/><ellipse cx="44" cy="46" rx="5" ry="4" fill="#fff" opacity=".6"/>`},
+  'biscoito': {k:'treat', s:`<circle cx="50" cy="50" r="38" fill="#D9A066" ${S}/>` +
+    [[36, 34], [60, 30], [66, 54], [44, 56], [30, 66], [54, 74], [72, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="4" fill="#5A3A1E"/>`).join('') +
+    `<ellipse cx="32" cy="40" rx="5" ry="8" fill="#fff" opacity=".25"/>`},
+  'queijo': {k:'food', s:`<path d="M10 64L62 30L90 48Z" fill="#FFE27A" ${S}/><path d="M10 64H90V82H10Z" fill="#FFD21F" ${S}/><path d="M90 48V82" fill="none" ${S}/>
+    <ellipse cx="28" cy="73" rx="5" ry="4" fill="#E0B300"/><ellipse cx="56" cy="74" rx="7" ry="5" fill="#E0B300"/><ellipse cx="78" cy="70" rx="4" ry="3" fill="#E0B300"/><ellipse cx="56" cy="48" rx="6" ry="3" fill="#E0B300"/>`},
+  'meia': {k:'sock', s:`<path d="M36 10H62V52Q62 62 70 66L84 72Q96 78 90 88Q84 96 70 92L40 80Q28 74 30 60Z" fill="#fff"/>
+    <path d="M36 24H62M35 38H62M33 52H61" fill="none" stroke="#E8333A" stroke-width="6"/><path d="M72 91Q80 82 88 72Q96 80 90 88Q84 96 72 91Z" fill="#2F7CF6"/>
+    <path d="M36 10H62V52Q62 62 70 66L84 72Q96 78 90 88Q84 96 70 92L40 80Q28 74 30 60Z" fill="none" ${S}/>
+    <path d="M70 8Q74 2 70 -4M80 12Q86 6 82 0" fill="none" stroke="#9BD86B" stroke-width="3" stroke-linecap="round"/>`}
+};
+const NAMES = Object.keys(FOODS);
+const EDIBLE = NAMES.filter(n => FOODS[n].k !== 'sock');
+const fruitSvg = n => `<svg viewBox="0 0 100 100">${FOODS[n].s}</svg>`;
+
+/* ---------- os monstrinhos ---------- */
+function furPath(cx, cy, rx, ry, n = 46, amp = .06){
+  let d = '';
+  for (let k = 0; k < n; k++){ const a = k / n * Math.PI * 2, s = k % 2 ? 1 + amp : 1; d += (k ? 'L' : 'M') + r1(cx + Math.cos(a) * rx * s) + ' ' + r1(cy + Math.sin(a) * ry * s); }
+  return d + 'Z';
+}
+const MONSTERS = [
+  {id:'verde', c:'#3CC7B0', d:'#2BA896', belly:'#8BE3D2', pitch:1.25, vf:1,
+   eyes:[[148, 168, 44], [252, 168, 44]],
+   back:`<path d="M118 108Q96 56 126 44Q132 82 152 98Z" fill="#FFD21F"/><path d="M282 108Q304 56 274 44Q268 82 248 98Z" fill="#FFD21F"/>`,
+   spots:[[96, 190, 10], [312, 150, 13], [296, 340, 9], [110, 330, 12]]},
+  {id:'rosa', c:'#FF8FC2', d:'#E86AA4', belly:'#FFD3E8', pitch:1.6, vf:1.25,
+   eyes:[[200, 148, 58]],
+   back:`<path d="M172 98Q162 52 134 30M228 98Q238 52 266 30" fill="none" stroke-width="6"/><circle cx="134" cy="30" r="15" fill="#FFD21F"/><circle cx="266" cy="30" r="15" fill="#FFD21F"/>`,
+   spots:[[96, 196, 9], [308, 196, 11], [300, 332, 10], [104, 326, 9]]},
+  {id:'roxo', c:'#9B6BE8', d:'#7C4FD0', belly:'#CDB6F7', pitch:.8, vf:.78, fur:true,
+   eyes:[[156, 170, 38], [244, 170, 38]],
+   back:`<path d="M128 110Q84 82 98 36Q112 76 154 96Z" fill="#fff"/><path d="M272 110Q316 82 302 36Q288 76 246 96Z" fill="#fff"/>`,
+   spots:[]},
+  {id:'azul', c:'#4FA3F0', d:'#3584D6', belly:'#B4DAFF', pitch:1.05, vf:1.1,
+   eyes:[[138, 182, 32], [200, 132, 36], [262, 182, 32]],
+   back:`<path d="M128 112Q116 84 134 74Q146 92 152 102Z" fill="#FF8A1F"/><path d="M272 112Q284 84 266 74Q254 92 248 102Z" fill="#FF8A1F"/>
+     <path d="M62 214Q20 196 26 168Q52 178 70 196Z" fill="#3584D6"/><path d="M338 214Q380 196 374 168Q348 178 330 196Z" fill="#3584D6"/>`,
+   spots:[[92, 226, 8], [320, 140, 10], [300, 338, 11], [108, 332, 9]]}
+];
+const TEETH_UP = [0, 1, 2, 3, 4, 5].map(i => [143.5 + 23 * i, 250]);
+const TEETH_LO = [0, 1, 2, 3, 4, 5].map(i => [152.5 + 19 * i, 298]);
+const MOUTH = `<g id="mouth">
+  <ellipse id="hole" cx="200" cy="262" rx="74" ry="8" fill="#7A1F3D"/>
+  <ellipse id="tongue" cx="200" cy="270" rx="38" ry="4" fill="#FF6F91" stroke="none"/>
+  <path id="teeth" d="M168 256h16v14h-16zM216 256h16v14h-16z" fill="#fff" stroke-width="3"/>
+  <path id="smile" d="M138 252Q200 304 262 252" fill="none" stroke-width="7"/>
+  <path id="wavy" d="M146 264Q160 252 174 264Q188 276 202 264Q216 252 230 264Q244 276 256 264" fill="none" stroke-width="7" visibility="hidden"/>
+  <g id="grin" visibility="hidden">
+    <path d="M110 246Q200 226 290 246Q284 326 200 328Q116 326 110 246Z" fill="#7A1F3D"/>
+    <ellipse cx="200" cy="314" rx="50" ry="12" fill="#FF6F91" stroke="none"/>
+    ${TEETH_UP.map(([x]) => `<rect x="${x - 10.5}" y="238" width="21" height="24" rx="6" fill="#fff" stroke-width="3"/>`).join('')}
+    ${TEETH_LO.map(([x]) => `<rect x="${x - 8.5}" y="288" width="17" height="20" rx="5" fill="#fff" stroke-width="3"/>`).join('')}
+    <g id="dirt"></g><g id="foam"></g>
+  </g>
+</g>`;
+function monsterSVG(m){
+  const body = m.fur ? `<path d="${furPath(200, 245, 152, 162)}" fill="${m.c}"/>` : `<ellipse cx="200" cy="245" rx="152" ry="162" fill="${m.c}"/>`;
+  const arm = (cx, rot) => m.fur ? `<path d="${furPath(cx, 262, 30, 52, 22, .14)}" transform="rotate(${rot} ${cx} 262)" fill="${m.c}"/>`
+                                 : `<ellipse cx="${cx}" cy="262" rx="30" ry="52" transform="rotate(${rot} ${cx} 262)" fill="${m.c}"/>`;
+  const happy = m.eyes.map(([x, y, r]) => `M${r1(x - r * .68)} ${y + 8}Q${x} ${r1(y - r * .82)} ${r1(x + r * .68)} ${y + 8}`).join('');
+  const sour = m.eyes.map(([x, y, r]) => x < 190 ? `M${r1(x - r * .6)} ${r1(y - r * .45)}L${r1(x + r * .5)} ${y}L${r1(x - r * .6)} ${r1(y + r * .45)}`
+                                       : x > 210 ? `M${r1(x + r * .6)} ${r1(y - r * .45)}L${r1(x - r * .5)} ${y}L${r1(x + r * .6)} ${r1(y + r * .45)}`
+                                       : `M${r1(x - r * .7)} ${y + 4}L${r1(x - r * .35)} ${y - 8}L${x} ${y + 4}L${r1(x + r * .35)} ${y - 8}L${r1(x + r * .7)} ${y + 4}`).join('');
+  return `<ellipse cx="148" cy="402" rx="44" ry="20" fill="${m.d}"/><ellipse cx="252" cy="402" rx="44" ry="20" fill="${m.d}"/>
+    <g id="armL">${arm(52, 28)}</g><g id="armR">${arm(348, -28)}</g>
+    <g id="body">${m.back}${body}
+      <g id="belly"><ellipse cx="200" cy="318" rx="92" ry="74" fill="${m.belly}" stroke="none"/></g>
+      ${m.spots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${m.d}" stroke="none"/>`).join('')}
+      ${m.eyes.map(([x, y, r]) => `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle class="pup" cx="${x}" cy="${y + 4}" r="${r1(r * .43)}" fill="#2B2320" stroke="none"/><circle class="gl" cx="${r1(x + r * .16)}" cy="${y - 4}" r="${r1(r * .14)}" fill="#fff" stroke="none"/></g>`).join('')}
+      <path class="happyEye" d="${happy}" fill="none" stroke-width="9"/>
+      <path class="sourEye" d="${sour}" fill="none" stroke-width="9"/>
+      <circle cx="104" cy="236" r="20" fill="#FFA7C4" stroke="none"/><circle cx="296" cy="236" r="20" fill="#FFA7C4" stroke="none"/>
+      ${MOUTH}
+    </g>`;
+}
+function miniFace(m){
+  const body = m.fur ? `<path d="${furPath(200, 245, 152, 162)}" fill="${m.c}"/>` : `<ellipse cx="200" cy="245" rx="152" ry="162" fill="${m.c}"/>`;
+  return `<svg viewBox="30 20 340 400" stroke="#2B2320" stroke-width="12" stroke-linejoin="round">${m.back.replace(/stroke-width="6"/g, 'stroke-width="12"')}${body}` +
+    m.eyes.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x}" cy="${y + 4}" r="${r1(r * .5)}" fill="#2B2320" stroke="none"/>`).join('') +
+    `<path d="M138 252Q200 304 262 252" fill="none" stroke-width="14" stroke-linecap="round"/></svg>`;
+}
+let mIdx = 0;
+try { mIdx = Math.max(0, MONSTERS.findIndex(m => m.id === localStorage.getItem('mc-monster'))); } catch (_) {}
+let M = MONSTERS[mIdx];
+let hole, tongue, teeth, smile, wavy, grin, belly, eyes;
+function buildMonster(){
+  M = MONSTERS[mIdx];
+  $('#all').innerHTML = monsterSVG(M);
+  hole = $('#hole'); tongue = $('#tongue'); teeth = $('#teeth'); smile = $('#smile'); wavy = $('#wavy'); grin = $('#grin'); belly = $('#belly');
+  eyes = [...svg.querySelectorAll('.eye')].map((g, i) => ({g, pup:g.querySelector('.pup'), gl:g.querySelector('.gl'), cx:M.eyes[i][0], cy:M.eyes[i][1], r:M.eyes[i][2]}));
+  setMouth(0); setBelly();
+  $('#swap').innerHTML = miniFace(MONSTERS[(mIdx + 1) % MONSTERS.length]);
+}
+
+/* ---------- som e voz ---------- */
+let ac = null, master = null, nbuf = null;
+function audio(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC(); master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
+    nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+function sweep(pts, dur, vol, type = 'sine', lp = 8000, vib = null, delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(pts[0][1], t);
+  for (const [tt, fr] of pts.slice(1)) o.frequency.linearRampToValueAtTime(fr, t + tt);
+  if (vib){ const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+  f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, dur * .2));
+  g.gain.setValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(dur, vol, freq, q = .8, delay = 0, type = 'bandpass'){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = nbuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+function crunch(delay = 0){ noise(.09, .5, 1400 + Math.random() * 900, .8, delay); sweep([[0, 190], [.08, 120]], .1, .25, 'sine', 8000, null, delay); }
+const sndPick = () => sweep([[0, 520], [.08, 760]], .1, .18);
+const sndYum = () => sweep([[0, 330 * M.vf], [.35, 560 * M.vf], [.7, 470 * M.vf]], .8, .25, 'triangle', 2400, [6, 14]);
+const sndSour = () => sweep([[0, 700], [.5, 300]], .6, .2, 'square', 1500, [18, 40]);
+const sndHmm = () => sweep([[0, 260 * M.vf], [.25, 300 * M.vf], [.7, 180 * M.vf]], .8, .26, 'triangle', 1200, [5, 10]);
+const sndBurp = () => sweep([[0, 95 * M.vf], [.3, 80 * M.vf], [.6, 70 * M.vf]], .7, .45, 'sawtooth', 420, [13, 8]);
+const sndGiggle = () => [880, 784, 880, 698, 784].forEach((f, i) => sweep([[0, f * M.vf], [.06, f * 1.1 * M.vf]], .1, .2, 'sine', 8000, null, .32 + i * .11));
+const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => sweep([[0, f]], .45, .24, 'triangle', 8000, null, i * .08));
+const sndSpit = () => { noise(.12, .35, 2200, 1.2); sweep([[0, 900], [.12, 260]], .16, .22, 'square', 2200); };
+const sndScrub = () => noise(.07, .16, 2800 + Math.random() * 1200, .7);
+const sndDing = () => sweep([[0, 1567.98], [.05, 2093]], .22, .14, 'triangle');
+let ptVoice = null;
+function pickVoice(){ try { ptVoice = speechSynthesis.getVoices().find(v => /pt(-|_)BR/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^pt/i.test(v.lang)) || null; } catch (_) {} }
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+function say(text){
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = Math.min(2, M.pitch);
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+/* ---------- o monstrinho ---------- */
+let open = 0, busy = false, grinning = false, eaten = 0;
+function setMouth(o){
+  open = o;
+  const ry = 8 + 52 * o;
+  hole.setAttribute('ry', r1(ry)); hole.setAttribute('cy', r1(262 + 10 * o));
+  tongue.setAttribute('ry', r1(3 + 14 * o)); tongue.setAttribute('cy', r1(262 + 10 * o + ry * .62));
+  teeth.setAttribute('transform', `translate(0 ${r1(10 * o - ry + 12)})`);
+  const closed = o < .12;
+  for (const el of [hole, tongue, teeth]) el.style.visibility = closed || grinning ? 'hidden' : 'visible';
+  smile.style.visibility = closed && !grinning && !svg.classList.contains('sour') ? 'visible' : 'hidden';
+  wavy.style.visibility = closed && !grinning && svg.classList.contains('sour') ? 'visible' : 'hidden';
+  grin.style.visibility = grinning ? 'visible' : 'hidden';
+}
+function setBelly(){ belly.style.transform = `scale(${1 + (eaten % 6) * .045})`; }
+function toScreen(x, y){
+  const m = svg.getScreenCTM(); if (!m) return {x:0, y:0, k:1};
+  return {x:m.a * x + m.c * y + m.e, y:m.b * x + m.d * y + m.f, k:m.a};
+}
+const mouthPt = () => toScreen(200, 268);
+function look(px, py){
+  for (const e of eyes){
+    let dx = 0, dy = 0;
+    if (px != null){ const s = toScreen(e.cx, e.cy); const vx = px - s.x, vy = py - s.y, d = Math.hypot(vx, vy) || 1, k = e.r * .34; dx = vx / d * k; dy = vy / d * k; }
+    e.pup.setAttribute('cx', r1(e.cx + dx)); e.pup.setAttribute('cy', r1(e.cy + 4 + dy));
+    e.gl.setAttribute('cx', r1(e.cx + e.r * .16 + dx)); e.gl.setAttribute('cy', r1(e.cy - 4 + dy));
+  }
+}
+function blink(){
+  if (!svg.classList.contains('happy') && !svg.classList.contains('sour'))
+    eyes.forEach(e => { e.g.classList.remove('blink'); void e.g.getBoundingClientRect(); e.g.classList.add('blink'); });
+  setTimeout(blink, 2500 + Math.random() * 2500);
+}
+function mood(cls, ms){ svg.classList.remove('happy', 'sour'); if (cls) svg.classList.add(cls); setMouth(open); if (ms) setTimeout(() => { svg.classList.remove(cls); setMouth(open); }, ms); }
+function wave(){ for (const id of ['#armL', '#armR']){ const a = $(id); a.classList.remove('wave'); void a.getBoundingClientRect(); a.classList.add('wave'); } }
+function jump(){ svg.classList.remove('jump'); void svg.getBoundingClientRect(); svg.classList.add('jump'); }
+function floaty(html, n){
+  const m = mouthPt();
+  for (let i = 0; i < n; i++){
+    const f = document.createElement('div'); f.className = 'float'; f.innerHTML = html;
+    f.style.left = (m.x + (Math.random() - .5) * 220) + 'px'; f.style.top = (m.y - 60 - Math.random() * 80) + 'px';
+    f.style.setProperty('--dx', ((Math.random() - .5) * 90).toFixed(0) + 'px'); f.style.animationDelay = (i * .08).toFixed(2) + 's';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1600);
+  }
+}
+const HEART = `<svg viewBox="0 0 48 48"><path d="M24 42C10 32 4 24 6 15C8 7 18 5 24 13C30 5 40 7 42 15C44 24 38 32 24 42Z" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.5"/></svg>`;
+const STAR = `<svg viewBox="0 0 48 48"><path d="M24 3L30 17L45 18L33 28L37 43L24 35L11 43L15 28L3 18L18 17Z" fill="#FFD21F" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+const SPARK = `<svg viewBox="0 0 48 48"><path d="M24 2Q27 21 46 24Q27 27 24 46Q21 27 2 24Q21 21 24 2Z" fill="#9EE8FF" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+const anim = (from, to, ms, fn) => new Promise(res => {
+  const t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / ms); fn(from + (to - from) * (1 - Math.pow(1 - k, 2))); if (k < 1) requestAnimationFrame(step); else res(); };
+  requestAnimationFrame(step);
+});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- trocar de monstrinho ---------- */
+$('#swap').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (busy || drags.size) return;
+  mIdx = (mIdx + 1) % MONSTERS.length;
+  try { localStorage.setItem('mc-monster', MONSTERS[mIdx].id); } catch (_) {}
+  svg.classList.remove('happy', 'sour', 'poof'); buildMonster(); void svg.getBoundingClientRect(); svg.classList.add('poof');
+  sndGiggle(); wave(); say('Oi!');
+});
+
+/* ---------- cesta ---------- */
+const layer = $('#layer'), slots = [...document.querySelectorAll('.slot')];
+const items = [];             // {el, name, slot}
+let want = null, sinceWant = 0;
+function slotBox(i){ const r = slots[i].getBoundingClientRect(); const s = Math.min(r.width, r.height) * .92; return {x:r.left + r.width / 2, y:r.top + r.height / 2, s}; }
+function place(it, x, y, s, scale = 1){ it.x = x; it.y = y; it.el.style.width = it.el.style.height = s + 'px'; it.el.style.transform = `translate(${r1(x - s / 2)}px,${r1(y - s / 2)}px) scale(${scale})`; it.s = s; }
+function home(it){ const b = slotBox(it.slot); place(it, b.x, b.y, b.s); }
+function addFruit(slot, name, from){
+  const el = document.createElement('div'); el.className = 'fruit'; el.innerHTML = fruitSvg(name); el.setAttribute('aria-label', name);
+  const it = {el, name, slot}; items.push(it); layer.appendChild(el);
+  const b = slotBox(slot);
+  if (from) place(it, from.x, from.y, b.s, .3); else place(it, b.x, b.y, b.s, .2);
+  void el.getBoundingClientRect(); place(it, b.x, b.y, b.s, 1);
+  el.addEventListener('pointerdown', e => grab(e, it));
+}
+function randomName(){
+  const here = items.map(i => i.name);
+  if (!here.includes('meia') && eaten >= 2 && Math.random() < .1) return 'meia';      // de vez em quando aparece uma meia...
+  const pool = EDIBLE.filter(n => !here.includes(n));
+  return (pool.length ? pool : EDIBLE)[Math.floor(Math.random() * (pool.length || EDIBLE.length))];
+}
+function fill(){
+  const free = [0, 1, 2, 3, 4, 5].filter(i => !items.some(it => it.slot === i));
+  if (want && free.length && !items.some(it => it.name === want)) addFruit(free.shift(), want);   // a comida pedida sempre está na cesta
+  for (const i of free) addFruit(i, randomName());
+}
+
+/* ---------- pedidos: "Quero uva!" ---------- */
+function askFruit(){
+  if (want || busy) return;
+  const options = items.map(i => i.name).filter(n => FOODS[n].k !== 'sock'); if (!options.length) return;
+  want = options[Math.floor(Math.random() * options.length)];
+  const b = $('#bubble'); b.innerHTML = fruitSvg(want); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  say('Quero ' + want + '!');
+}
+$('#bubble').addEventListener('pointerdown', e => { e.preventDefault(); if (want) say('Quero ' + want + '!'); });
+
+/* ---------- arrastar e comer ---------- */
+const drags = new Map();
+function grab(e, it){
+  e.preventDefault(); audio();
+  if (busy || [...drags.values()].includes(it)) return;
+  drags.set(e.pointerId, it); it.el.classList.add('drag');
+  try { it.el.setPointerCapture(e.pointerId); } catch (_) {}
+  sndPick(); say(it.name);
+  move(e);
+}
+function move(e){
+  const it = drags.get(e.pointerId); if (!it) return;
+  const big = Math.min(innerWidth, innerHeight) * .2;
+  place(it, e.clientX, e.clientY, Math.max(it.s, big), 1.05);
+  const m = mouthPt(), d = Math.hypot(e.clientX - m.x, e.clientY - m.y), R = 74 * m.k;
+  if (!busy) setMouth(Math.max(0, Math.min(1, 1.25 - d / (R * 4))));        // abre a boca quando a comida chega perto
+  look(e.clientX, e.clientY);
+}
+layer.addEventListener('pointermove', move);
+function drop(e){
+  const it = drags.get(e.pointerId); if (!it) return;
+  drags.delete(e.pointerId); it.el.classList.remove('drag');
+  const m = mouthPt(), d = Math.hypot(it.x - m.x, it.y - m.y), R = 74 * m.k;
+  if (!busy && d < R * 2.1) eat(it);
+  else { home(it); if (!busy) setMouth(0); look(null); }
+}
+layer.addEventListener('pointerup', drop);
+layer.addEventListener('pointercancel', drop);
+
+function swallow(it, m){
+  it.el.classList.add('eat');
+  place(it, m.x, m.y, it.s, .25); it.el.style.opacity = '0';
+  setTimeout(() => it.el.remove(), 300);
+}
+async function chew(n = 3){
+  await anim(open, 1, 120, setMouth);
+  for (let k = 0; k < n; k++){ crunch(); await anim(1, .15, 130, setMouth); await anim(.15, .7, 130, setMouth); }
+  await anim(open, 0, 120, setMouth);
+}
+async function eat(it){
+  busy = true;
+  items.splice(items.indexOf(it), 1);
+  const m = mouthPt(), food = FOODS[it.name];
+  look(null);
+  if (food.k === 'yuck'){                          // brócolis: careta primeiro... depois come!
+    place(it, m.x, m.y - 30 * m.k, it.s, .9);
+    await anim(open, 0, 120, setMouth); mood('sour'); sndHmm(); await wait(1000); mood(null);
+  }
+  swallow(it, m);
+  if (food.k === 'sock'){                          // meia não é comida! ptuu!
+    await anim(open, 1, 120, setMouth); crunch(); await anim(1, .2, 160, setMouth); await anim(.2, 0, 120, setMouth);
+    mood('sour'); sndSour(); await wait(900); mood(null);
+    await anim(0, .7, 90, setMouth); sndSpit(); addFruit(it.slot, 'meia', mouthPt()); await wait(160); await anim(.7, 0, 160, setMouth);
+    mood('happy'); sndGiggle(); await wait(900); mood(null);
+    busy = false; return;
+  }
+  await chew();
+  eaten++; sinceWant++;
+  belly.style.transform = `scale(${1 + Math.min(eaten, 6) * .045})`;
+  const isWanted = want && it.name === want;
+  if (food.k === 'sour'){                           // careta de azedo!
+    mood('sour'); setMouth(0); sndSour(); await wait(1100); mood(null); sndGiggle(); await wait(500);
+    if (isWanted){                                 // pediu limão e ganhou: careta, mas também festa
+      mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say('Ehh! Obrigado!');
+      want = null; sinceWant = 0; $('#bubble').classList.remove('show');
+      await wait(1300); mood(null);
+    }
+  } else if (isWanted){
+    mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say('Ehh! Obrigado!');
+    want = null; sinceWant = 0; $('#bubble').classList.remove('show');
+    await wait(1300); mood(null);
+  } else if (food.k === 'treat'){                   // biscoito: festa!
+    mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 6); await wait(1200); mood(null);
+  } else {
+    mood('happy'); wave(); sndYum(); floaty(HEART, 4); await wait(1000); mood(null);
+  }
+  if (eaten % 6 === 0){                            // barriga cheia: arroto! depois, escovar os dentes
+    await wait(200); await anim(0, .55, 150, setMouth); sndBurp(); await wait(700); await anim(.55, 0, 150, setMouth);
+    mood('happy'); sndGiggle(); await wait(900); mood(null);
+    belly.style.transform = 'scale(1)';
+    await brushTeeth();
+  }
+  busy = false;
+  setTimeout(() => { fill(); if (!want && sinceWant >= 2 && Math.random() < .75) setTimeout(askFruit, 600); }, 300);
+}
+
+/* ---------- escovar os dentes ---------- */
+const DIRT_COLORS = ['#9A6A3A', '#2DB84B', '#E8333A', '#8E4FE0', '#FF8A1F'];
+let brush = null;
+function brushTeeth(){
+  return new Promise(res => {
+    document.body.classList.add('brushing');
+    const spots = [...TEETH_UP, ...TEETH_LO].sort(() => Math.random() - .5).slice(0, 9);
+    $('#dirt').innerHTML = spots.map(([x, y], i) => {
+      const r = 6 + Math.random() * 3, jx = (Math.random() - .5) * 6, jy = (Math.random() - .5) * 8;
+      return `<circle class="dirt" cx="${r1(x + jx)}" cy="${r1(y + jy)}" r="${r1(r)}" fill="${DIRT_COLORS[i % DIRT_COLORS.length]}" stroke="none"/>`;
+    }).join('');
+    $('#foam').innerHTML = '';
+    grinning = true; setMouth(0);
+    say('Escova os meus dentes?');
+    const el = document.createElement('div'); el.className = 'brush';
+    el.innerHTML = `<svg viewBox="0 0 220 90">
+      <rect x="70" y="38" width="146" height="18" rx="9" fill="#FF6FB1" ${S}/><circle cx="198" cy="47" r="4" fill="#fff"/>
+      <rect x="6" y="40" width="84" height="20" rx="10" fill="#FF6FB1" ${S}/>
+      <rect x="12" y="14" width="64" height="28" rx="5" fill="#fff" ${S}/><path d="M25 16V40M38 16V40M51 16V40M64 16V40" stroke="#9ED8FF" stroke-width="4"/>
+      <path d="M14 14Q16 2 30 6Q40 -4 54 4Q68 0 74 14Z" fill="#9EF0E0" ${S}/></svg>`;
+    layer.appendChild(el);
+    const ar = $('#bArea').getBoundingClientRect(), w = Math.min(innerWidth, innerHeight) * .42, h = w * 90 / 220;
+    brush = {el, w, h, x:ar.left + ar.width / 2 - w / 2, y:ar.top + ar.height / 2 - h / 2, off:null, last:null, tScrub:0, tFoam:0, done:res};
+    posBrush(.3); void el.getBoundingClientRect(); posBrush(1);
+    el.addEventListener('pointerdown', brushDown);
+    el.addEventListener('pointermove', brushMove);
+    el.addEventListener('pointerup', brushUp);
+    el.addEventListener('pointercancel', brushUp);
+  });
+}
+function posBrush(scale = 1){
+  const b = brush; b.el.style.width = b.w + 'px'; b.el.style.height = b.h + 'px';
+  b.el.style.transform = `translate(${r1(b.x)}px,${r1(b.y)}px) scale(${scale})`;
+}
+function brushDown(e){
+  e.preventDefault(); audio();
+  const b = brush; if (!b || b.off) return;
+  b.off = {id:e.pointerId, dx:e.clientX - b.x, dy:e.clientY - b.y}; b.el.classList.add('drag', 'used');
+  try { b.el.setPointerCapture(e.pointerId); } catch (_) {}
+  sndPick(); b.last = null;
+}
+function brushUp(e){ const b = brush; if (!b || !b.off || b.off.id !== e.pointerId) return; b.off = null; b.el.classList.remove('drag'); look(null); }
+function toSvg(x, y){ const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = grin.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : p; }
+function brushMove(e){
+  const b = brush; if (!b || !b.off || b.off.id !== e.pointerId) return;
+  b.x = e.clientX - b.off.dx; b.y = e.clientY - b.off.dy; posBrush(1.05);
+  const tx = b.x + b.w * 44 / 220, ty = b.y + b.h * 28 / 90;     // ponta das cerdas
+  look(tx, ty);
+  const p = toSvg(tx, ty);
+  const inside = p.x > 100 && p.x < 300 && p.y > 220 && p.y < 336;
+  const moved = b.last ? Math.min(40, Math.hypot(p.x - b.last.x, p.y - b.last.y)) : 0;
+  b.last = {x:p.x, y:p.y};
+  if (!inside || moved < .5) return;
+  const now = performance.now();
+  if (now - b.tScrub > 90){ b.tScrub = now; sndScrub(); }
+  if (now - b.tFoam > 45){
+    b.tFoam = now;
+    const f = $('#foam');
+    if (f.childElementCount > 46) f.firstElementChild.remove();
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', r1(p.x + (Math.random() - .5) * 30)); c.setAttribute('cy', r1(p.y + (Math.random() - .5) * 22));
+    c.setAttribute('r', r1(4 + Math.random() * 6)); c.setAttribute('fill', '#fff'); c.setAttribute('stroke', '#BFEFFF'); c.setAttribute('stroke-width', '2');
+    c.setAttribute('class', 'foam'); f.appendChild(c); setTimeout(() => c.remove(), 1300);
+  }
+  for (const d of document.querySelectorAll('.dirt')){
+    const dx = +d.getAttribute('cx') - p.x, dy = +d.getAttribute('cy') - p.y;
+    if (Math.hypot(dx, dy) > 26) continue;
+    const lv = (+(d.dataset.lv || 1)) - moved * .022;
+    d.dataset.lv = lv; d.style.opacity = Math.max(0, lv).toFixed(2);
+    if (lv <= .05){ d.remove(); sndDing(); }
+  }
+  if (!document.querySelector('.dirt')) brushDone();
+}
+async function brushDone(){
+  const b = brush; if (!b) return; brush = null;
+  b.el.style.pointerEvents = 'none'; b.el.classList.remove('drag');
+  b.el.style.opacity = '0'; b.el.style.transform = `translate(${r1(b.x + 60)}px,${r1(b.y - 120)}px) scale(.6)`;
+  setTimeout(() => b.el.remove(), 600);
+  look(null);
+  await wait(250);
+  grinning = false; $('#foam').innerHTML = ''; setMouth(0);
+  mood('happy'); jump(); wave(); sndYay(); floaty(SPARK, 10); say('Dentes limpinhos!');
+  await wait(1500); mood(null);
+  document.body.classList.remove('brushing');
+  b.done();
+}
+
+/* ---------- arrumação na tela ---------- */
+function relayout(){ for (const it of items) if (![...drags.values()].includes(it)) home(it); }
+new ResizeObserver(() => requestAnimationFrame(relayout)).observe(document.body);
+buildMonster();
+setTimeout(blink, 2000);
+requestAnimationFrame(() => { fill(); setTimeout(() => { sinceWant = 2; askFruit(); }, 2500); });
+
+$('#home').addEventListener('pointerdown', e => {
+  e.preventDefault(); try { speechSynthesis.cancel(); } catch (_) {}
+  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
+  else location.href = 'index.html';
+});
+addEventListener('message', e => { if (e.data && e.data.type === 'hidden'){ try { speechSynthesis.cancel(); } catch (_) {} } });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
+</body>
+</html>

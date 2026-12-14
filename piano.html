@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FFF4E4">
 <title>Piano de bichinhos</title>
-<meta name="claude:search" content="Xilofone colorido de oito teclas para criança pequena no iPad, cada tecla com um bichinho desenhado: vaca, porco, cachorro, gato, pato, ovelha, sapo e leão. Tocar faz a nota soar e o bicho pular; arrastar o dedo faz uma escala. No modo siga a luz, a tecla da próxima nota brilha para tocar músicas tradicionais, e um papagaio repete o que a criança tocou. Um modo para adultos permite gravar a própria voz como som de cada bicho.">
+<meta name="claude:search" content="Xilofone colorido de oito teclas para criança pequena no iPad, cada tecla com um bichinho: vaca, porco, cachorro, gato, pato, ovelha, sapo e leão, que dançam enquanto a criança toca. Troca de instrumento entre xilofone, piano, sininhos, tambores e sons dos bichos. No modo siga a luz, a tecla da próxima nota brilha para tocar sete músicas, incluindo Parabéns, Bate o sino e Seu Lobato; um papagaio repete o que a criança tocou e um modo para adultos grava a própria voz nos bichos.">
 <style>
 /* VOICE: brinquedo de madeira alegre; nada para a criança ler.
    IDEA: um xilofone de brinquedo com uma fazendinha em cima.
@@ -63,6 +63,7 @@ body.song #songBtn{box-shadow:0 0 0 4px #E5484D,0 3px 8px rgba(0,0,0,.13)}
     <path d="M12 24q-3 11 6 15q-1-9-6-15z" fill="#2F7CF6"/><circle cx="26" cy="15" r="9" fill="#2DB84B"/>
     <path d="M33 12q8 0 7 8q-3-3-7-3z" fill="#FF8A1F"/><circle cx="27" cy="13" r="2.3" fill="#2B2320" stroke="none"/>
     <path class="waves" d="M43 7q3 4 0 8M46 4q5 7 0 14" fill="none"/></svg></button>
+  <button class="round play" id="instrBtn" aria-label="Trocar o instrumento"></button>
   </div>
   <div id="banner"><span id="msg"></span><button id="done">Pronto</button></div>
   <button class="round" id="parentBtn" aria-label="Gravar sons (segure)"><svg viewBox="0 0 48 48"><rect x="17" y="6" width="14" height="24" rx="7" fill="#8C8C96"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M17 42h14" fill="none" stroke="#8C8C96" stroke-width="4" stroke-linecap="round"/></svg><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
@@ -75,7 +76,7 @@ body.song #songBtn{box-shadow:0 0 0 4px #E5484D,0 3px 8px rgba(0,0,0,.13)}
 .key{position:relative;flex:1;max-width:150px;height:var(--h);border-radius:26px;background:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10% 0 12%;
   box-shadow:inset 0 -9px 0 rgba(0,0,0,.16),inset 0 6px 0 rgba(255,255,255,.25),0 8px 16px rgba(80,50,20,.18)}
 .badge{width:88%;aspect-ratio:1;border-radius:50%;background:#FFF8EE;display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08);pointer-events:none}
-.badge svg{width:90%;height:90%;overflow:visible}
+.badge svg{width:90%;height:90%;overflow:visible;transform-origin:50% 80%}
 .peg{width:18%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
 .key.hit{animation:hit .28s ease}
 @keyframes hit{30%{transform:scale(.95);filter:brightness(1.18)}}
@@ -109,7 +110,7 @@ body.guide .key:not(.next){filter:saturate(.55) brightness(.97)}
 .sheet{position:fixed;inset:0;z-index:10;background:rgba(255,244,228,.97);display:grid;place-items:center;padding:calc(var(--btn) + 30px) 16px 16px}
 .sheet[hidden]{display:none}
 .sgrid{display:grid;grid-template-columns:repeat(4,min(20vw,30vh));gap:min(3vmin,26px)}
-@media (orientation:portrait){.sgrid{grid-template-columns:repeat(2,min(38vw,26vh))}}
+@media (orientation:portrait){.sgrid{grid-template-columns:repeat(3,min(28vw,20vh))}}
 .card{aspect-ratio:1;background:#fff;border-radius:28px;display:grid;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.06),0 8px 18px rgba(120,80,30,.15);transition:transform .15s ease}
 .card:active{transform:scale(.95)}
 .card svg{width:70%;height:70%;pointer-events:none;overflow:visible}
@@ -215,6 +216,73 @@ function note(f){                    // som de xilofone: fundamental + brilho da
   tone(a, 'triangle', f * 2, 0.08, 0.5, t);
   tone(a, 'sine', f * 4.02, 0.12, 0.18, t);
 }
+/* ---------- instrumentos ---------- */
+const INSTR = ['xilofone', 'piano', 'sininhos', 'tambor', 'bichos'];
+let instr = 'xilofone';
+try { const v = localStorage.getItem('pn-instr'); if (INSTR.includes(v)) instr = v; } catch (_) {}
+let nbuf = null;
+function noiseBuf(a){
+  if (!nbuf){ nbuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  return nbuf;
+}
+function nz(a, t, dur, vol, ftype, freq, q = 1){
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noiseBuf(a); f.type = ftype; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
+}
+function sweep(a, t, type, pts, dur, vol, lp, vib){
+  const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(pts[0][1], t);
+  for (const [tt, fr] of pts.slice(1)) o.frequency.linearRampToValueAtTime(fr, t + tt);
+  if (vib){ const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+  f.type = 'lowpass'; f.frequency.value = lp || 8000;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, dur * .2));
+  g.gain.setValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function thump(a, t, f0, f1, dur, vol){
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .8);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+}
+const ANIMAL_SND = {                 // sons "de brinquedo" feitos pelo iPad
+  vaca: (a, t) => sweep(a, t, 'sawtooth', [[0, 170], [.25, 150], [1, 112]], 1.1, .3, 520),
+  porco: (a, t) => { sweep(a, t, 'sawtooth', [[0, 420], [.14, 300]], .16, .22, 1300, [40, 60]); sweep(a, t + .2, 'sawtooth', [[0, 440], [.14, 310]], .16, .22, 1300, [40, 60]); },
+  cachorro: (a, t) => { sweep(a, t, 'square', [[0, 320], [.12, 170]], .15, .26, 900); sweep(a, t + .25, 'square', [[0, 320], [.12, 170]], .15, .26, 900); },
+  gato: (a, t) => sweep(a, t, 'triangle', [[0, 520], [.18, 880], [.6, 470]], .7, .32, 2500, [6, 12]),
+  pato: (a, t) => { sweep(a, t, 'sawtooth', [[0, 620], [.12, 480]], .14, .2, 1600); sweep(a, t + .18, 'sawtooth', [[0, 600], [.12, 470]], .14, .2, 1600); },
+  ovelha: (a, t) => sweep(a, t, 'sawtooth', [[0, 430], [.7, 400]], .8, .2, 1700, [7, 30]),
+  sapo: (a, t) => { sweep(a, t, 'square', [[0, 200], [.08, 160]], .09, .25, 700); sweep(a, t + .12, 'square', [[0, 170], [.1, 130]], .12, .25, 700); },
+  leao: (a, t) => sweep(a, t, 'sawtooth', [[0, 110], [.3, 150], [1, 70]], 1.1, .36, 600, [7, 10])
+};
+function playInstr(mode, i, f){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime;
+  if (mode === 'piano'){ tone(a, 'triangle', f, .32, 1.6, t); tone(a, 'sine', f, .3, 1.9, t); tone(a, 'sine', f * 2, .08, .8, t); tone(a, 'sine', f * 3, .03, .5, t); }
+  else if (mode === 'sininhos'){ tone(a, 'sine', f * 2, .28, 2.2, t); tone(a, 'sine', f * 2 * 2.76, .06, .9, t); tone(a, 'sine', f * 2 * 5.4, .04, .35, t); }
+  else if (mode === 'tambor'){                       // cada bicho vira um tambor diferente
+    if (i === 0) thump(a, t, 140, 45, .4, .9);
+    else if (i === 1) thump(a, t, 170, 80, .42, .75);
+    else if (i === 2) thump(a, t, 220, 110, .36, .7);
+    else if (i === 3) thump(a, t, 290, 150, .3, .65);
+    else if (i === 4){ nz(a, t, .18, .5, 'bandpass', 1800, .7); thump(a, t, 200, 160, .12, .3); }
+    else if (i === 5){ for (let k = 0; k < 3; k++) nz(a, t + k * .012, .03, .45, 'bandpass', 1200, 1.2); nz(a, t + .036, .14, .35, 'bandpass', 1200, 1.2); }
+    else if (i === 6) nz(a, t, .07, .32, 'highpass', 7000, .7);
+    else { tone(a, 'square', 800, .1, .25, t); tone(a, 'square', 540, .1, .25, t); }
+  }
+  else if (mode === 'bichos') ANIMAL_SND[KEYS[i].a](a, t);
+  else note(f);
+}
+function sound(i){
+  const f = (song && song.tune && song.tune[i]) || KEYS[i].f;
+  let mode = instr;
+  if (song && (mode === 'tambor' || mode === 'bichos')) mode = 'xilofone';   // música precisa de notas
+  if (mode === 'bichos' && playVoice(i)) return;                             // a voz gravada vale no modo bichos
+  playInstr(mode, i, f);
+}
+
 const voice = [];                    // vozes gravadas: {buffer, offset}
 function playVoice(i){
   const a = audio(), v = voice[i]; if (!a || !v) return false;
@@ -238,7 +306,7 @@ function floatNote(x, y, color){
 }
 const played = [];                   // o que ela tocou (para o papagaio repetir)
 function hit(i, user = true){
-  if (!playVoice(i)) note(KEYS[i].f);
+  sound(i); energy = Math.min(1, energy + 0.16);
   const k = keyEl(i), b = k.querySelector('.badge');
   retrigger(k, 'hit'); retrigger(b, 'jump');
   const r = b.getBoundingClientRect();
@@ -269,7 +337,22 @@ const SONGS = [
    d:[1,1,1,1,1,1,2, 1,1,2, 1,1,2, 1,1,1,1,1,1,1,1,1,1,1,1,4]},
   {id:'hino-da-alegria', icon:`<svg viewBox="0 0 100 100"><path d="M50 90C22 68 6 50 10 32C14 15 36 10 50 29C64 10 86 15 90 32C94 50 78 68 50 90Z" fill="#FF6FB1" ${S}/>${eye(39, 45)}${eye(61, 45)}<path d="M42 57Q50 64 58 57" fill="none" ${S}/></svg>`,
    n:[2,2,3,4,4,3,2,1,0,0,1,2,2,1,1, 2,2,3,4,4,3,2,1,0,0,1,2,1,0,0],
-   d:[1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2, 1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2]}
+   d:[1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2, 1,1,1,1,1,1,1,1,1,1,1,1,1.5,.5,2]},
+  // Parabéns em fá maior: a tecla do sapo vira si bemol só nesta música
+  {id:'parabens', tune:{6:932.33}, icon:`<svg viewBox="0 0 100 100"><rect x="16" y="54" width="68" height="34" rx="7" fill="#FF6FB1" ${S}/><rect x="27" y="34" width="46" height="22" rx="5" fill="#FFF4E4" ${S}/>
+     <rect x="46" y="16" width="8" height="18" rx="2" fill="#2F7CF6" ${S}/><path d="M50 14Q44 8 50 0Q56 8 50 14Z" fill="#FF8A1F" ${S}/>${eye(40, 69, 4.6)}${eye(60, 69, 4.6)}<path d="M44 78Q50 83 56 78" fill="none" ${S}/></svg>`,
+   n:[0,0,1,0,3,2, 0,0,1,0,4,3, 0,0,7,5,3,2,1, 6,6,5,3,4,3],
+   d:[.75,.25,1,1,1,2, .75,.25,1,1,1,2, .75,.25,1,1,1,1,2, .75,.25,1,1,1,3]},
+  // Bate o sino (mesma melodia de Jingle Bells)
+  {id:'bate-o-sino', icon:`<svg viewBox="0 0 100 100"><path d="M50 10L72 40H62L80 64H66L86 88H14L34 64H20L38 40H28Z" fill="#2DB84B" ${S}/><rect x="44" y="88" width="12" height="9" fill="#8B5A2B" ${S}/>
+     <path d="M50 1L53 8L60 8L54 12L56 19L50 15L44 19L46 12L40 8L47 8Z" fill="#FFD21F" ${S}/>
+     <circle cx="42" cy="50" r="5" fill="#E8333A" ${S}/><circle cx="60" cy="58" r="5" fill="#2F7CF6" ${S}/><circle cx="36" cy="76" r="5" fill="#FFD21F" ${S}/><circle cx="64" cy="78" r="5" fill="#FF6FB1" ${S}/></svg>`,
+   n:[2,2,2, 2,2,2, 2,4,0,1, 2,  3,3,3,3, 3,2,2,2,2, 2,1,1,2, 1,4,  2,2,2, 2,2,2, 2,4,0,1, 2,  3,3,3,3, 3,2,2,2,2, 4,4,3,1, 0],
+   d:[1,1,2, 1,1,2, 1,1,1.5,.5, 4,  1,1,1.5,.5, 1,1,1,.5,.5, 1,1,1,1, 2,2,  1,1,2, 1,1,2, 1,1,1.5,.5, 4,  1,1,1.5,.5, 1,1,1,.5,.5, 1,1,1,1, 4]},
+  // Seu Lobato (mesma melodia de Old MacDonald), em fá maior
+  {id:'seu-lobato', icon:`<svg viewBox="0 0 100 100">${ANIMALS.vaca}</svg>`,
+   n:[3,3,3,0,1,1,0, 5,5,4,4,3, 0,3,3,3,0,1,1,0, 5,5,4,4,3],
+   d:[1,1,1,1,1,1,2, 1,1,1,1,4, 1,1,1,1,1,1,1,2, 1,1,1,1,4]}
 ];
 $('#sgrid').innerHTML = SONGS.map((s, i) => `<button class="card" data-song="${i}" aria-label="${s.id}">${s.icon}</button>`).join('');
 
@@ -318,6 +401,42 @@ $('#sgrid').addEventListener('click', e => {
   const b = e.target.closest('[data-song]'); if (!b) return;
   $('#songs').hidden = true; startSong(+b.dataset.song);
 });
+
+/* ---------- botão de trocar instrumento ---------- */
+const IC = 'stroke="#2B2320" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+const INSTR_ICONS = {
+  xilofone: `<svg class="big" viewBox="0 0 48 48" ${IC}><path d="M5 18H43M5 32H43" stroke="#A0673A" stroke-width="4"/><rect x="7" y="10" width="7" height="30" rx="2.5" fill="#E8333A"/><rect x="16.5" y="12" width="7" height="26" rx="2.5" fill="#FFD21F"/><rect x="26" y="14" width="7" height="22" rx="2.5" fill="#2DB84B"/><rect x="35.5" y="16" width="7" height="18" rx="2.5" fill="#2F7CF6"/></svg>`,
+  piano: `<svg class="big" viewBox="0 0 48 48" ${IC}><rect x="5" y="10" width="38" height="28" rx="4" fill="#fff"/><path d="M14.5 10V38M24 10V38M33.5 10V38"/><rect x="11" y="10" width="7" height="16" rx="1.5" fill="#2B2320"/><rect x="30" y="10" width="7" height="16" rx="1.5" fill="#2B2320"/></svg>`,
+  sininhos: `<svg class="big" viewBox="0 0 48 48" ${IC}><path d="M17 8C11 8 9 13 9 18V25L5 30H29L25 25V18C25 13 23 8 17 8Z" fill="#FFC94D"/><circle cx="17" cy="33" r="3" fill="#D9822B"/><path d="M33 16C28 16 26 20 26 24V30L23 34H43L40 30V24C40 20 38 16 33 16Z" fill="#FFD21F"/><circle cx="33" cy="37" r="2.6" fill="#D9822B"/></svg>`,
+  tambor: `<svg class="big" viewBox="0 0 48 48" ${IC}><path d="M8 18V34C8 39 40 39 40 34V18" fill="#E8333A"/><ellipse cx="24" cy="18" rx="16" ry="6" fill="#FFF4E4"/><path d="M8 24L16 36M40 24L32 36M24 26V39" stroke="#FFD21F" stroke-width="2.4"/><path d="M14 4L22 14M36 4L27 14" stroke="#8B5A2B" stroke-width="3.2"/></svg>`,
+  bichos: `<svg class="big" viewBox="0 0 48 48" ${IC}><ellipse cx="24" cy="31" rx="11" ry="9" fill="#8B5A2B"/><ellipse cx="11" cy="20" rx="4.5" ry="6" fill="#8B5A2B"/><ellipse cx="19" cy="12" rx="4.5" ry="6" fill="#8B5A2B"/><ellipse cx="29" cy="12" rx="4.5" ry="6" fill="#8B5A2B"/><ellipse cx="37" cy="20" rx="4.5" ry="6" fill="#8B5A2B"/></svg>`
+};
+function syncInstr(){ $('#instrBtn').innerHTML = INSTR_ICONS[instr]; }
+$('#instrBtn').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  instr = INSTR[(INSTR.indexOf(instr) + 1) % INSTR.length];
+  try { localStorage.setItem('pn-instr', instr); } catch (_) {}
+  syncInstr(); wiggle($('#instrBtn'));
+  const demo = instr === 'tambor' ? [0, 6, 4] : instr === 'bichos' ? [Math.floor(Math.random() * KEYS.length)] : [0, 2, 4];   // amostra do som
+  demo.forEach((k, j) => setTimeout(() => { if (instr === 'bichos' && playVoice(k)) return; playInstr(instr, k, KEYS[k].f); }, j * 170));
+});
+syncInstr();
+
+/* ---------- bichinhos dançando: quanto mais ela toca, mais eles dançam ---------- */
+let energy = 0, danceT = 0, lastDance = performance.now();
+const danceSvgs = [...xylo.querySelectorAll('.badge svg')];
+function dance(now){
+  const dt = Math.min(.05, (now - lastDance) / 1000); lastDance = now; danceT += dt;
+  energy = Math.max(0, energy - dt * .2);
+  const e = Math.min(1, energy * 1.3), beat = danceT * Math.PI * 2 * 1.8;
+  danceSvgs.forEach((svg, i) => {
+    if (e < .01){ if (svg.style.transform) svg.style.transform = ''; return; }
+    const w = Math.sin(beat + i * .8);
+    svg.style.transform = `translateY(${(-Math.abs(w) * 9 * e).toFixed(1)}%) rotate(${(w * 13 * e).toFixed(1)}deg) scale(${(1 + .06 * e * Math.abs(w)).toFixed(3)})`;
+  });
+  requestAnimationFrame(dance);
+}
+requestAnimationFrame(dance);
 
 /* ---------- papagaio: repete a última musiquinha dela ---------- */
 $('#parrot').addEventListener('pointerdown', e => {

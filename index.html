@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <title>Cantinho</title>
-<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Quatro figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos e Quebra-cabeça, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
+<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Seis figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos, Quebra-cabeça, Monstrinho comilão e Onde está?, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
 <style>
 /* VOICE: brinquedo calmo; nada para ler, só figuras grandes.
    IDEA: uma caixa de brinquedos com três brinquedos dentro.
@@ -32,8 +32,8 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 <style>
 #hub{position:absolute;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 #hub[hidden]{display:none}
-.tiles{display:grid;grid-template-columns:repeat(2,min(40vh,40vw));gap:min(3.5vmin,36px)}
-@media (orientation:portrait){.tiles{grid-template-columns:repeat(2,min(42vw,38vh))}}
+.tiles{display:grid;grid-template-columns:repeat(3,min(29vw,40vh));gap:min(3.5vmin,34px)}
+@media (orientation:portrait){.tiles{grid-template-columns:repeat(2,min(42vw,27vh))}}
 .tile{aspect-ratio:1;border-radius:40px;background:var(--t);display:grid;place-items:center;position:relative;
   box-shadow:inset 0 -10px 0 rgba(0,0,0,.1),0 14px 28px rgba(120,80,30,.18);transition:transform .15s ease}
 .tile:active,.tile.press{transform:scale(.94)}
@@ -93,6 +93,28 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
           <path d="M44 48l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z" fill="#FFD21F" stroke-width="3"/></g>
         <g transform="rotate(10 140 110)"><g class="bob"><g transform="translate(98 52)"><path d="M0 0H84V38C94 31 106 39 106 52C106 65 94 73 84 66V108H0V66C11 73 22 65 22 52C22 39 11 31 0 38Z" fill="#2F7CF6"/>
           <circle cx="34" cy="44" r="5" fill="#2B2320" stroke="none"/><circle cx="58" cy="44" r="5" fill="#2B2320" stroke="none"/><path d="M32 64Q46 76 60 64" fill="none" stroke-linecap="round"/></g></g></g>
+      </svg>
+    </button>
+    <!-- Monstrinho comilão -->
+    <button class="tile" data-go="monstro" style="--t:#BDEFE5" aria-label="Monstrinho comilão">
+      <svg viewBox="0 0 200 200" stroke="#2B2320" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <g class="bob"><path d="M58 62Q46 30 64 24Q68 46 78 56Z" fill="#FFD21F"/><path d="M142 62Q154 30 136 24Q132 46 122 56Z" fill="#FFD21F"/>
+        <ellipse cx="100" cy="112" rx="70" ry="74" fill="#3CC7B0"/>
+        <circle cx="76" cy="88" r="20" fill="#fff"/><circle cx="124" cy="88" r="20" fill="#fff"/><circle cx="80" cy="91" r="9" fill="#2B2320" stroke="none"/><circle cx="120" cy="91" r="9" fill="#2B2320" stroke="none"/>
+        <ellipse cx="100" cy="138" rx="34" ry="24" fill="#7A1F3D"/><ellipse cx="100" cy="150" rx="18" ry="8" fill="#FF6F91" stroke="none"/>
+        <path d="M86 116h9v9h-9zM105 116h9v9h-9z" fill="#fff" stroke-width="2.5"/></g>
+        <g transform="translate(140 128) rotate(-15)"><path d="M18 8C12 4 0 6 0 20C0 34 10 42 18 38C26 42 36 34 36 20C36 6 24 4 18 8Z" fill="#E8333A"/><path d="M18 8Q18 2 22 -2" fill="none"/><path d="M20 2Q28 -6 34 -2Q28 4 20 2Z" fill="#2DB84B"/></g>
+      </svg>
+    </button>
+    <!-- Onde está? -->
+    <button class="tile" data-go="esconde" style="--t:#FFE2B5" aria-label="Onde está?">
+      <svg viewBox="0 0 200 200" stroke="#2B2320" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <g class="bob2"><path d="M70 92L72 58L94 76Z" fill="#FFA94D"/><path d="M130 92L128 58L106 76Z" fill="#FFA94D"/>
+        <circle cx="100" cy="104" r="34" fill="#FFA94D"/><circle cx="88" cy="100" r="5.5" fill="#2B2320" stroke="none"/><circle cx="112" cy="100" r="5.5" fill="#2B2320" stroke="none"/></g>
+        <circle cx="52" cy="138" r="30" fill="#2DB84B"/><circle cx="82" cy="118" r="34" fill="#2DB84B"/><circle cx="120" cy="120" r="34" fill="#2DB84B"/><circle cx="150" cy="140" r="28" fill="#2DB84B"/><circle cx="100" cy="148" r="34" fill="#2DB84B"/>
+        <g stroke="none" fill="#2DB84B"><circle cx="52" cy="138" r="30"/><circle cx="82" cy="118" r="34"/><circle cx="120" cy="120" r="34"/><circle cx="150" cy="140" r="28"/><circle cx="100" cy="148" r="34"/></g>
+        <circle cx="70" cy="124" r="6" fill="#FF6FB1" stroke="none"/><circle cx="128" cy="134" r="6" fill="#FFD21F" stroke="none"/><circle cx="100" cy="160" r="6" fill="#fff" stroke="none"/>
+        <circle cx="156" cy="56" r="18" fill="#FFD21F"/><path d="M151 50a6 6 0 1 1 8 5c-2 1-3 2-3 4" fill="none" stroke-width="3.5"/><circle cx="156" cy="66" r="2" fill="#2B2320" stroke="none"/>
       </svg>
     </button>
   </div>
