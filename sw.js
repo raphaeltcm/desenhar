@@ -1,6 +1,6 @@
 // Guarda o app no iPad para funcionar mesmo sem internet.
-const CACHE = 'cantinho-v13';
-const FILES = ['./', './index.html', './desenhar.html', './bolhas.html', './piano.html', './quebra.html', './monstro.html', './esconde.html', './pontos.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'cantinho-v15';
+const FILES = ['./', './index.html', './desenhar.html', './bolhas.html', './piano.html', './quebra.html', './monstro.html', './esconde.html', './pontos.html', './palavras.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

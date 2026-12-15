@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <title>Cantinho</title>
-<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Sete figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos, Quebra-cabeça, Monstrinho comilão, Onde está? e Ligue os pontos, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
+<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Oito figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos, Quebra-cabeça, Monstrinho comilão, Onde está?, Ligue os pontos e Livrinho de palavras, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
 <style>
 /* VOICE: brinquedo calmo; nada para ler, só figuras grandes.
    IDEA: uma caixa de brinquedos com três brinquedos dentro.
@@ -126,6 +126,17 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
         <path d="M136 56L164 132" fill="none" stroke="#D9C2FF" stroke-width="6" stroke-dasharray="2 12"/>
         <g fill="#fff" stroke="#2B2320" stroke-width="4"><circle cx="40" cy="140" r="9"/><circle cx="72" cy="64" r="9"/><circle cx="104" cy="120" r="9"/><circle cx="136" cy="56" r="9"/></g>
         <g class="bob"><circle cx="164" cy="132" r="18" fill="#FFD21F" opacity=".5"/><circle cx="164" cy="132" r="11" fill="#FFD21F" stroke="#2B2320" stroke-width="4"/></g>
+      </svg>
+    </button>
+    <!-- Livrinho de palavras -->
+    <button class="tile" data-go="palavras" style="--t:#FFE0E3" aria-label="Livrinho de palavras">
+      <svg viewBox="0 0 200 200" stroke="#2B2320" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M100 52Q70 34 26 40V158Q70 152 100 170Q130 152 174 158V40Q130 34 100 52Z" fill="#FF6FB1"/>
+        <path d="M100 58Q72 44 36 48V148Q72 144 100 160Z" fill="#fff"/><path d="M100 58Q128 44 164 48V148Q128 144 100 160Z" fill="#fff"/>
+        <path d="M100 58V160" fill="none"/>
+        <g class="bob"><path d="M68 70C60 64 46 66 46 82C46 96 56 106 68 102C80 106 90 96 90 82C90 66 76 64 68 70Z" fill="#E8333A" stroke-width="4"/><path d="M68 70Q68 62 73 56" fill="none" stroke-width="4"/></g>
+        <path d="M132 76L138 90L153 91L141 100L145 115L132 107L119 115L123 100L111 91L126 90Z" fill="#FFD21F" stroke-width="4"/>
+        <path d="M50 124H86M52 136H80M114 124H150M118 136H146" stroke="#D9C2FF" stroke-width="5"/>
       </svg>
     </button>
   </div>

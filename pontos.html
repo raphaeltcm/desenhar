@@ -65,6 +65,25 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 .a-flap{animation:flap .5s ease-in-out infinite}
 @keyframes flap{50%{transform:scaleX(.82)}}
 .actor-in.happy{animation:bounce .5s ease-in-out infinite}
+/* pintar no final */
+#palette{position:fixed;z-index:30;display:none;gap:min(1.4vmin,11px);padding:10px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(0,0,0,.14)}
+body.paint #palette{display:flex}
+@media (orientation:landscape){#palette{left:max(14px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);flex-direction:column}}
+@media (orientation:portrait){#palette{bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}}
+.sw{width:min(52px,7vmin);height:min(52px,7vmin);border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.15);transition:transform .15s ease}
+@media (orientation:portrait){.sw{width:min(50px,6.4vw);height:min(50px,6.4vw)}}
+.sw.on{box-shadow:0 0 0 5px #2B2320;transform:scale(1.12)}
+#extras :not(.pt){pointer-events:none}
+.pt{cursor:pointer;transition:fill .25s ease}
+/* nome */
+#nameStrip{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:min(1.2vmin,8px)}
+#nameStrip[hidden]{display:none}
+#nameStrip span{width:min(54px,7.4vmin);height:min(64px,8.6vmin);border-radius:14px;background:#fff;display:grid;place-items:center;font:900 min(36px,5vmin)/1 -apple-system,system-ui,sans-serif;
+  color:#D8CFC4;box-shadow:0 3px 8px rgba(0,0,0,.1);transition:color .3s ease,background .3s ease}
+#nameStrip span.done{color:#fff;background:var(--c)}
+#nameStrip span.cur{box-shadow:0 0 0 4px #2DB84B;animation:hop 1s ease-in-out infinite}
+#nameStrip.party span{animation:hop .45s ease-in-out infinite}
+#nameStrip.party span:nth-child(even){animation-delay:.12s}
 .float{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:25;animation:up 1.3s ease-out forwards}
 @keyframes up{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-160px) scale(1.1);opacity:0}}
 </style>
@@ -89,6 +108,8 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 </svg>
 <button id="home" class="round" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
 <button id="phase" class="round" aria-label="Trocar fase"></button>
+<div id="palette"></div>
+<div id="nameStrip" hidden></div>
 <button id="next" aria-label="Próximo"><svg viewBox="0 0 48 48"><path d="M14 8L38 24L14 40Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>
 
 <script>
@@ -131,6 +152,12 @@ const ART = {
     <circle r="38" fill="#E8333A" ${S}/><path d="M0 -38V38" ${S}/>
     <circle cx="-16" cy="-16" r="7" fill="#2B2320"/><circle cx="14" cy="-18" r="6" fill="#2B2320"/><circle cx="-18" cy="16" r="6" fill="#2B2320"/><circle cx="16" cy="18" r="7" fill="#2B2320"/>
     <circle cx="40" cy="-6" r="4" fill="#fff"/><circle cx="40" cy="7" r="4" fill="#fff"/>`,
+  gota:`<path d="M0 -50Q32 -8 30 14Q28 42 0 44Q-28 42 -30 14Q-32 -8 0 -50Z" fill="#4FB8F0" ${S}/><ellipse cx="-12" cy="2" rx="5" ry="11" fill="#fff" opacity=".6"/>
+    <circle cx="-9" cy="16" r="4" fill="#2B2320"/><circle cx="9" cy="16" r="4" fill="#2B2320"/><path d="M-7 26Q0 32 7 26" fill="none" ${S}/>`,
+  sapo:`<circle cx="-18" cy="-24" r="15" fill="#4CC45B" ${S}/><circle cx="18" cy="-24" r="15" fill="#4CC45B" ${S}/><ellipse cx="0" cy="6" rx="46" ry="32" fill="#4CC45B" ${S}/>
+    <circle cx="-18" cy="-24" r="15" fill="#4CC45B"/><circle cx="18" cy="-24" r="15" fill="#4CC45B"/>
+    <circle cx="-18" cy="-25" r="8.5" fill="#fff" ${S}/><circle cx="18" cy="-25" r="8.5" fill="#fff" ${S}/><circle cx="-16" cy="-24" r="4" fill="#2B2320"/><circle cx="20" cy="-24" r="4" fill="#2B2320"/>
+    <path d="M-24 10Q0 28 24 10" fill="none" ${S}/><circle cx="-32" cy="10" r="6" fill="#FF8FAE" opacity=".55"/><circle cx="32" cy="10" r="6" fill="#FF8FAE" opacity=".55"/>`,
   folha:`<path d="M-60 24Q-48 -60 60 -36Q48 48 -60 24Z" fill="#2DB84B" ${S}/><path d="M-60 24Q0 0 48 -30M-20 8L-8 -14M8 -2L22 -22" fill="none" stroke="#1E8A38" stroke-width="5" stroke-linecap="round"/>`
 };
 
@@ -149,6 +176,27 @@ function starPts(cx, cy, ro, ri, n = 5){
   for (let i = 0; i <= n * 2; i++){ const a = (-90 + i * 180 / n) * Math.PI / 180, r = i % 2 ? ri : ro; out.push([r1(cx + Math.cos(a) * r), r1(cy + Math.sin(a) * r)]); }
   return out;
 }
+/* letras e números: traços na ordem certa, cada traço começa no ponto verde */
+const LETTERS = {
+  R:[[[360, 180], [360, 780]], [[360, 180], [540, 180], [540, 480, 720, 330], [360, 480]], [[470, 480], [660, 780]]],
+  A:[[[500, 180], [300, 780]], [[500, 180], [700, 780]], [[385, 560], [615, 560]]],
+  P:[[[380, 180], [380, 780]], [[380, 180], [560, 180], [560, 500, 740, 340], [380, 500]]],
+  H:[[[330, 180], [330, 780]], [[670, 180], [670, 780]], [[330, 480], [670, 480]]],
+  E:[[[370, 180], [370, 780]], [[370, 180], [650, 180]], [[370, 480], [610, 480]], [[370, 780], [650, 780]]],
+  L:[[[390, 180], [390, 780], [650, 780]]]
+};
+const LETTER_NAME = {R:['Erre', 'Ar'], A:['A', 'Ay'], P:['Pê', 'Pee'], H:['Agá', 'Aitch'], E:['É', 'Ee'], L:['Éle', 'El']};
+const NAME_TXT = 'RAPHAELA';
+const NAME = NAME_TXT.split('').map((ch, i) => ({kind:'letter', name:true, ni:i, last:i === NAME_TXT.length - 1, glyph:ch, strokes:LETTERS[ch], pt:LETTER_NAME[ch][0], en:LETTER_NAME[ch][1]}));
+const DIGITS = {
+  1:[[[400, 260], [520, 160], [520, 740]]],
+  2:[[[340, 300], [500, 170, 360, 170], [650, 320, 650, 170], [340, 740, 650, 470], [660, 740]]],
+  3:[[[350, 220], [500, 165, 410, 160], [630, 300, 640, 170], [480, 440, 630, 440], [640, 590, 650, 440], [500, 740, 650, 740], [340, 680, 400, 760]]],
+  4:[[[540, 160], [320, 560], [690, 560]], [[580, 360], [580, 740]]],
+  5:[[[390, 165], [370, 440], [630, 580, 660, 380], [360, 720, 640, 800]], [[390, 165], [640, 165]]]
+};
+const starAt = (x, y, r) => `<path d="${Array.from({length:10}, (_, i) => { const a = (-90 + i * 36) * Math.PI / 180, rr = i % 2 ? r * .45 : r; return (i ? 'L' : 'M') + r1(x + Math.cos(a) * rr) + ' ' + r1(y + Math.sin(a) * rr); }).join('')}Z" fill="#FFD21F" ${S}/>`;
+const NUMBERS = [1, 2, 3, 4, 5].map(n => ({kind:'letter', n, strokes:DIGITS[n], extras:Array.from({length:n}, (_, i) => starAt(500 + (i - (n - 1) / 2) * 120, 880, 50)).join('')}));
 const PHASES = [
   [ // 1: caminhos
     {kind:'path', actor:'abelha', home:'flor', pts:[[180, 560], [820, 520, 500, 220]], intro:'Leva a abelha até a flor!', say:'A abelha achou a flor!'},
@@ -157,7 +205,16 @@ const PHASES = [
     {kind:'path', actor:'passarinho', home:'ninho', pts:[[170, 280], [500, 650, 220, 700], [840, 320, 790, 700]], intro:'Leva o passarinho até o ninho!', say:'O passarinho chegou no ninho!'},
     {kind:'path', actor:'joaninha', home:'folha', pts:[[150, 720], [380, 320], [620, 720], [850, 320]], intro:'Leva a joaninha até a folha!', say:'A joaninha chegou na folha!'}
   ],
-  [ // 2: formas
+  [ // 2: traços de pré-escrita
+    {kind:'path', actor:'gota', home:'flor', pts:[[500, 170], [500, 790]], intro:'Leva a gotinha até a flor!', say:'A flor bebeu a água!'},
+    {kind:'path', actor:'ratinho', home:'queijo', pts:[[150, 500], [850, 500]], intro:'Leva o ratinho até o queijo!', say:'O ratinho achou o queijo!'},
+    {kind:'path', actor:'abelha', home:'flor', pts:[[150, 500], [325, 500, 237, 330], [500, 500, 412, 670], [675, 500, 587, 330], [850, 500, 762, 670]], intro:'Leva a abelha até a flor!', say:'A abelha achou a flor!'},
+    {kind:'path', actor:'sapo', home:'folha', pts:[[150, 700], [325, 700, 237, 380], [500, 700, 412, 380], [675, 700, 587, 380], [850, 700, 762, 380]], intro:'Faz o sapo pular até a folha!', say:'O sapo chegou na folha!'},
+    {kind:'path', actor:'cachorro', home:'osso', pts:[[150, 330], [290, 670], [430, 330], [570, 670], [710, 330], [850, 670]], intro:'Leva o cachorrinho até o osso!', say:'O cachorrinho achou o osso!'},
+    {kind:'path', actor:'passarinho', home:'ninho', quiet:true, pts:Array.from({length:41}, (_, i) => { const t = i / 40, a = (-90 + t * 720) * Math.PI / 180, r = 370 - 300 * t; return [r1(500 + Math.cos(a) * r), r1(520 + Math.sin(a) * r)]; }),
+     intro:'Leva o passarinho até o ninho!', say:'O passarinho chegou no ninho!'}
+  ],
+  [ // 3: formas
     {kind:'dots', pts:[[500, 190], [810, 770], [190, 770], [500, 190]], color:'#FF8A1F', anim:'bounce', say:'Um triângulo!', extras:face(500, 560, 1.1)},
     {kind:'dots', pts:[[240, 240], [760, 240], [760, 760], [240, 760], [240, 240]], color:'#2F7CF6', anim:'bounce', say:'Um quadrado!', extras:face(500, 470, 1.3)},
     {kind:'dots', pts:arcPts(500, 500, 300, 6), color:'#E8333A', anim:'bounce', say:'Uma bola!',
@@ -166,44 +223,76 @@ const PHASES = [
      color:'#FF6FB1', anim:'beat', say:'Um coração!', extras:face(500, 480, 1.1)},
     {kind:'dots', pts:starPts(500, 530, 340, 145), color:'#FFD21F', anim:'twinkle', say:'Uma estrela!', extras:face(500, 520, 1)},
     {kind:'dots', pts:[[500, 170], [810, 450], [810, 820], [190, 820], [190, 450], [500, 170]], color:'#FF8A1F', anim:'bounce', say:'Uma casinha!',
-     extras:`<rect x="440" y="610" width="120" height="210" rx="14" fill="#8B5A2B" ${S}/><circle cx="535" cy="720" r="9" fill="#FFD21F"/>
-       <rect x="250" y="520" width="130" height="120" rx="12" fill="#9ED8FF" ${S}/><path d="M315 520V640M250 580H380" ${S}/>
-       <rect x="620" y="520" width="130" height="120" rx="12" fill="#9ED8FF" ${S}/><path d="M685 520V640M620 580H750" ${S}/>
-       <path d="M640 290V200H710V350" fill="#E8333A" ${S}/>`}
+     extras:`<rect class="pt" x="440" y="610" width="120" height="210" rx="14" fill="#8B5A2B" ${S}/><circle cx="535" cy="720" r="9" fill="#FFD21F"/>
+       <rect class="pt" x="250" y="520" width="130" height="120" rx="12" fill="#9ED8FF" ${S}/><path d="M315 520V640M250 580H380" ${S}/>
+       <rect class="pt" x="620" y="520" width="130" height="120" rx="12" fill="#9ED8FF" ${S}/><path d="M685 520V640M620 580H750" ${S}/>
+       <path class="pt" d="M640 290V200H710V350Z" fill="#E8333A" ${S}/>`}
   ],
-  [ // 3: desenhos
+  [ // 4: desenhos (com os do Livrinho)
     {kind:'dots', pts:[[830, 500], [600, 320, 770, 330], [370, 460, 450, 320], [180, 310], [180, 690], [370, 540], [600, 680, 450, 680], [830, 500, 770, 670]],
      color:'#FF8A1F', anim:'swim', say:'Um peixinho!',
      extras:`<circle cx="700" cy="460" r="30" fill="#fff" stroke="#2B2320" stroke-width="5"/><circle cx="708" cy="462" r="15" fill="#2B2320"/>
-       <path d="M760 545Q785 560 805 540" fill="none" stroke="#2B2320" stroke-width="7"/><path d="M540 420Q580 360 620 420Z" fill="#FFD21F" ${S}/>
+       <path d="M760 545Q785 560 805 540" fill="none" stroke="#2B2320" stroke-width="7"/><path class="pt" d="M540 420Q580 360 620 420Z" fill="#FFD21F" ${S}/>
        <path d="M450 560Q520 620 560 560" fill="none" stroke="#D9701A" stroke-width="8"/>
-       <circle cx="880" cy="400" r="18" fill="#BDE6FF" ${S}/><circle cx="910" cy="330" r="12" fill="#BDE6FF" ${S}/>`},
+       <circle class="pt" cx="880" cy="400" r="18" fill="#BDE6FF" ${S}/><circle class="pt" cx="910" cy="330" r="12" fill="#BDE6FF" ${S}/>`},
     {kind:'dots', pts:arcPts(500, 500, 230, 8), color:'#FFD21F', anim:'pulse', say:'O sol!',
      extras:Array.from({length:12}, (_, i) => { const a = i * 30 * Math.PI / 180; return `<path d="M${r1(500 + Math.cos(a) * 275)} ${r1(500 + Math.sin(a) * 275)}L${r1(500 + Math.cos(a) * 360)} ${r1(500 + Math.sin(a) * 360)}" stroke="#FFB300" stroke-width="22"/>`; }).join('') + face(500, 480, 1.1)},
     {kind:'dots', pts:[[500, 790], [240, 610, 300, 780], [250, 340, 180, 460], [290, 150], [430, 280], [570, 280, 500, 255], [710, 150], [750, 340], [760, 610, 820, 460], [500, 790, 700, 780]],
      color:'#FFA94D', anim:'bounce', say:'Um gatinho!',
-     extras:`<path d="M300 210L320 300L380 280Z" fill="#FF8FB8"/><path d="M700 210L680 300L620 280Z" fill="#FF8FB8"/>
-       <ellipse cx="400" cy="470" rx="34" ry="44" fill="#2DB84B" ${S}/><ellipse cx="600" cy="470" rx="34" ry="44" fill="#2DB84B" ${S}/>
+     extras:`<path class="pt" d="M300 210L320 300L380 280Z" fill="#FF8FB8"/><path class="pt" d="M700 210L680 300L620 280Z" fill="#FF8FB8"/>
+       <ellipse class="pt" cx="400" cy="470" rx="34" ry="44" fill="#2DB84B" ${S}/><ellipse class="pt" cx="600" cy="470" rx="34" ry="44" fill="#2DB84B" ${S}/>
        <ellipse cx="400" cy="475" rx="12" ry="30" fill="#2B2320"/><ellipse cx="600" cy="475" rx="12" ry="30" fill="#2B2320"/>
        <path d="M475 570H525L500 600Z" fill="#FF6F91" ${S}/><path d="M500 600Q480 640 455 625M500 600Q520 640 545 625" fill="none" ${S}/>
        <path d="M420 600L290 580M420 625L290 645M580 600L710 580M580 625L710 645" stroke="#2B2320" stroke-width="5"/>`},
     {kind:'dots', pts:[[480, 620], [480, 170], [770, 560], [860, 620], [700, 810], [300, 810], [140, 620], [480, 620]],
      color:'#E8333A', anim:'rock', say:'Um barquinho!',
-     extras:`<path d="M492 195L755 560H492Z" fill="#fff" ${S}/><path d="M492 380H620" stroke="#2F7CF6" stroke-width="14"/>
-       <path d="M480 170V110L560 135L480 155" fill="#FFD21F" ${S}/>
+     extras:`<path class="pt" d="M492 195L755 560H492Z" fill="#fff" ${S}/><path d="M492 380H620" stroke="#2F7CF6" stroke-width="14"/>
+       <path class="pt" d="M480 170V110L560 135L480 155Z" fill="#FFD21F" ${S}/>
        <path d="M80 880Q160 840 240 880Q320 920 400 880Q480 840 560 880Q640 920 720 880Q800 840 900 880" fill="none" stroke="#2F9BE0" stroke-width="14"/>
-       <circle cx="380" cy="700" r="26" fill="#fff" ${S}/><circle cx="620" cy="700" r="26" fill="#fff" ${S}/>`},
+       <circle class="pt" cx="380" cy="700" r="26" fill="#fff" ${S}/><circle class="pt" cx="620" cy="700" r="26" fill="#fff" ${S}/>`},
     {kind:'dots', pts:[[500, 700], [270, 450, 290, 650], [500, 160, 260, 180], [730, 450, 740, 180], [500, 700, 710, 650]],
      color:'url(#rb)', anim:'float', say:'Um balão!',
      extras:`<path d="M500 700L475 735H525Z" fill="#E8333A" ${S}/><path d="M500 735Q540 800 490 860Q450 910 500 960" fill="none" stroke="#2B2320" stroke-width="5"/>
        <ellipse cx="400" cy="330" rx="38" ry="70" fill="#fff" opacity=".45" transform="rotate(25 400 330)"/>`},
     {kind:'dots', pts:[[500, 330], [200, 190, 340, 160], [240, 470, 120, 340], [455, 520, 360, 500], [270, 770, 320, 560], [500, 650, 400, 800], [730, 770, 600, 800], [545, 520, 680, 560], [760, 470, 640, 500], [800, 190, 880, 340], [500, 330, 660, 160]],
      color:'#B57BFF', anim:'flap', say:'Uma borboleta!',
-     extras:`<circle cx="330" cy="320" r="44" fill="#FFD21F" ${S}/><circle cx="670" cy="320" r="44" fill="#FFD21F" ${S}/>
-       <circle cx="360" cy="640" r="30" fill="#FF6FB1" ${S}/><circle cx="640" cy="640" r="30" fill="#FF6FB1" ${S}/>
+     extras:`<circle class="pt" cx="330" cy="320" r="44" fill="#FFD21F" ${S}/><circle class="pt" cx="670" cy="320" r="44" fill="#FFD21F" ${S}/>
+       <circle class="pt" cx="360" cy="640" r="30" fill="#FF6FB1" ${S}/><circle class="pt" cx="640" cy="640" r="30" fill="#FF6FB1" ${S}/>
        <ellipse cx="500" cy="500" rx="28" ry="170" fill="#5A3A1E" ${S}/><path d="M490 340Q450 250 420 230M510 340Q550 250 580 230" fill="none" stroke="#2B2320" stroke-width="6"/>
-       <circle cx="420" cy="230" r="12" fill="#2B2320"/><circle cx="580" cy="230" r="12" fill="#2B2320"/>`}
-  ]
+       <circle cx="420" cy="230" r="12" fill="#2B2320"/><circle cx="580" cy="230" r="12" fill="#2B2320"/>`},
+    {kind:'dots', pts:[[500, 300], [300, 290, 400, 210], [250, 620, 160, 420], [500, 820, 330, 850], [750, 620, 670, 850], [700, 290, 840, 420], [500, 300, 600, 210]],
+     color:'#E8333A', anim:'bounce', say:'Uma maçã!',
+     extras:`<path d="M500 300Q505 230 530 175" fill="none" stroke="#5A3A1E" stroke-width="16" stroke-linecap="round"/><path class="pt" d="M530 225Q600 150 690 190Q625 265 530 225Z" fill="#2DB84B" ${S}/>
+       <ellipse cx="370" cy="470" rx="34" ry="70" fill="#fff" opacity=".4" transform="rotate(20 370 470)"/>`},
+    {kind:'dots', pts:[[150, 650], [150, 520], [290, 500], [390, 350], [630, 350], [740, 500], [860, 520], [860, 650], [150, 650]],
+     color:'#2F7CF6', anim:'rock', say:'Um carro!',
+     extras:`<path class="pt" d="M330 490L415 375H500V490Z" fill="#9ED8FF" ${S}/><path class="pt" d="M530 375H615L700 490H530Z" fill="#9ED8FF" ${S}/>
+       <circle cx="310" cy="665" r="78" fill="#3B3B44" ${S}/><circle class="pt" cx="310" cy="665" r="30" fill="#C9D2DE" ${S}/>
+       <circle cx="700" cy="665" r="78" fill="#3B3B44" ${S}/><circle class="pt" cx="700" cy="665" r="30" fill="#C9D2DE" ${S}/>
+       <circle class="pt" cx="835" cy="565" r="18" fill="#FFD21F" ${S}/>`},
+    {kind:'dots', pts:[[450, 850], [450, 640], [260, 560, 300, 680], [330, 300, 150, 380], [670, 300, 500, 120], [740, 560, 850, 380], [550, 640, 700, 680], [550, 850], [450, 850]],
+     color:'#2DB84B', anim:'rock', say:'Uma árvore!',
+     extras:`<rect class="pt" x="452" y="642" width="96" height="206" fill="#A0673A"/>
+       <circle class="pt" cx="410" cy="420" r="32" fill="#E8333A" ${S}/><circle class="pt" cx="600" cy="370" r="32" fill="#E8333A" ${S}/><circle class="pt" cx="580" cy="540" r="30" fill="#E8333A" ${S}/><circle class="pt" cx="370" cy="560" r="28" fill="#E8333A" ${S}/>`},
+    {kind:'dots', pts:[[230, 640], [250, 450, 130, 560], [420, 330, 280, 320], [620, 320, 510, 210], [790, 460, 770, 300], [780, 640, 900, 560], [230, 640, 500, 720]],
+     color:'#BDE6FF', anim:'float', say:'Uma nuvem!',
+     extras:face(500, 500, 1.3) + [[350, 790], [500, 840], [650, 790]].map(([x, y]) => `<path class="pt" d="M${x} ${y - 50}Q${x + 34} ${y} ${x} ${y + 26}Q${x - 34} ${y} ${x} ${y - 50}Z" fill="#4FB8F0" ${S}/>`).join('')},
+    {kind:'dots', pts:[[620, 170], [320, 500, 330, 190], [620, 830, 330, 810], [480, 500, 440, 760], [620, 170, 440, 240]],
+     color:'#FFE27A', anim:'float', say:'A lua!',
+     extras:`<path d="M370 470Q400 495 430 470" fill="none" stroke="#2B2320" stroke-width="9" stroke-linecap="round"/><path d="M375 580Q410 610 445 575" fill="none" stroke="#2B2320" stroke-width="9" stroke-linecap="round"/>
+       <path class="pt" d="M770 250L788 292L834 296L799 325L810 370L770 346L730 370L741 325L706 296L752 292Z" fill="#FFD21F" ${S}/>
+       <path class="pt" d="M800 520L812 548L842 551L819 570L826 600L800 584L774 600L781 570L758 551L788 548Z" fill="#FFD21F" ${S}/>`},
+    {kind:'dots', pts:(() => {                     // flor de 5 pétalas redondinhas: pontos nas pontas e entre as pétalas
+       const P = (deg, r) => [r1(500 + Math.cos(deg * Math.PI / 180) * r), r1(400 + Math.sin(deg * Math.PI / 180) * r)], out = [P(-126, 105)];
+       for (let i = 0; i < 5; i++){ const t = -90 + 72 * i; out.push([...P(t, 265), ...P(t - 30, 300)]); out.push([...P(t + 36, 105), ...P(t + 30, 300)]); }
+       return out; })(),
+     color:'#FF6FB1', anim:'pulse', say:'Uma flor!',
+     extras:`<path d="M500 640V930" stroke="#2DB84B" stroke-width="24" stroke-linecap="round"/>
+       <path class="pt" d="M500 820Q400 720 330 780Q400 870 500 840Z" fill="#2DB84B" ${S}/><path class="pt" d="M500 760Q600 660 680 720Q600 810 500 780Z" fill="#2DB84B" ${S}/>
+       <circle class="pt" cx="500" cy="400" r="88" fill="#FFD21F" ${S}/>` + face(500, 392, 1)}
+  ],
+  NUMBERS,
+  NAME
 ];
 const NUM_EN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const EN = {
@@ -213,9 +302,13 @@ const EN = {
   'Leva o passarinho até o ninho!':'Take the bird to the nest!', 'O passarinho chegou no ninho!':'The bird is in the nest!',
   'Leva a joaninha até a folha!':'Take the ladybug to the leaf!', 'A joaninha chegou na folha!':'The ladybug is on the leaf!',
   'Um triângulo!':'A triangle!', 'Um quadrado!':'A square!', 'Uma bola!':'A ball!', 'Um coração!':'A heart!', 'Uma estrela!':'A star!', 'Uma casinha!':'A house!',
+  'Leva a gotinha até a flor!':'Take the raindrop to the flower!', 'A flor bebeu a água!':'The flower got a drink!',
+  'Faz o sapo pular até a folha!':'Help the frog hop to the leaf!', 'O sapo chegou na folha!':'The frog is on the leaf!',
+  'Uma maçã!':'An apple!', 'Um carro!':'A car!', 'Uma árvore!':'A tree!', 'Uma nuvem!':'A cloud!', 'A lua!':'The moon!', 'Uma flor!':'A flower!',
   'Um peixinho!':'A fish!', 'O sol!':'The sun!', 'Um gatinho!':'A kitty!', 'Um barquinho!':'A boat!', 'Um balão!':'A balloon!', 'Uma borboleta!':'A butterfly!'
 };
 const tr = s => T(s, EN[s] || s);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const NUM = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze'];
 const NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51, 1396.91, 1567.98];
 
@@ -295,19 +388,21 @@ addEventListener('message', e => {
 
 /* ---------- estado ---------- */
 const TMIN = 34, TMAX = 95;
-let tol = 75, phase = 0, idx = [0, 0, 0];
+let tol = 75, phase = 0, idx = [0, 0, 0, 0, 0, 0];
 try {
   tol = Math.min(TMAX, Math.max(TMIN, +localStorage.getItem('lp-tol') || 75));
-  phase = Math.min(2, Math.max(0, +localStorage.getItem('lp-phase') || 0));
-  idx = JSON.parse(localStorage.getItem('lp-idx') || '[0,0,0]');
+  phase = Math.min(5, Math.max(0, +localStorage.getItem('lp-phase') || 0));
+  idx = JSON.parse(localStorage.getItem('lp-idx') || '[0,0,0,0,0,0]');
 } catch (_) {}
+if (!Array.isArray(idx)) idx = [];
+while (idx.length < 6) idx.push(0);
 const save = () => { try { localStorage.setItem('lp-tol', tol.toFixed(1)); localStorage.setItem('lp-phase', phase); localStorage.setItem('lp-idx', JSON.stringify(idx)); } catch (_) {} };
 
 let L = null, loads = 0;              // nível atual
 let segs = [];             // [{s:[{x,y,l}], len}]
 let seg = 0, si = 0;       // segmento e índice da amostra onde o traço está
 let drawn = 0;             // comprimento total já desenhado (cor do arco-íris)
-let timers = [], active = null, off = false, offCount = 0, finished = false, started = false, lastSpark = 0, lastHelp = 0, nextTimer = null;
+let animT = 0, saidName = false, paintColor = 'rainbow', timers = [], active = null, off = false, offCount = 0, finished = false, started = false, lastSpark = 0, lastHelp = 0, nextTimer = null;
 let chunk = null, chunkPts = '', chunkLen = 0, lastPt = null, penSeen = 0;
 
 function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -327,17 +422,20 @@ function shapeD(pts){ return pts.map((p, i) => i ? (p.length > 2 ? `Q${p[2]} ${p
 
 /* ---------- montar o nível ---------- */
 function load(){
-  clearTimeout(nextTimer); timers.forEach(clearTimeout); timers = [];
+  clearTimeout(nextTimer); clearTimeout(animT); timers.forEach(clearTimeout); timers = [];
   round = loads++;                                 // misturado: cada desenho numa língua
   L = PHASES[phase][idx[phase] % PHASES[phase].length];
-  segs = []; for (let i = 1; i < L.pts.length; i++){ const s = sample(L.pts[i - 1], L.pts[i]); segs.push({s, len:s[s.length - 1].l}); }
+  segs = [];
+  const strokes = L.kind === 'letter' ? L.strokes : [L.pts];
+  strokes.forEach((st, k) => { for (let i = 1; i < st.length; i++){ const s = sample(st[i - 1], st[i]); segs.push({s, len:s[s.length - 1].l, stroke:k, first:i === 1}); } });
   seg = 0; si = 0; drawn = 0; active = null; off = false; offCount = 0; finished = false; started = false; chunk = null;
-  document.body.classList.remove('done'); $('#next').classList.remove('show');
+  document.body.classList.remove('done', 'paint'); $('#next').classList.remove('show'); $('#nameStrip').classList.remove('party');
   for (const id of ['#road', '#target', '#fill', '#trail', '#extras', '#dots', '#sparks', '#headMark', '#actor']) $(id).innerHTML = '';
   $('#anim').setAttribute('class', '');
   if (L.kind === 'dots'){
-    el('path', {d:shapeD(L.pts), fill:L.color, stroke:'#2B2320', 'stroke-width':8}, $('#fill'));
+    el('path', {d:shapeD(L.pts), fill:'#fff', class:'pt main', stroke:'#2B2320', 'stroke-width':8}, $('#fill'));
     $('#extras').innerHTML = L.extras || '';
+    $('#extras').querySelectorAll('.pt').forEach(x => x.setAttribute('fill', '#fff'));      // ela pinta no final
     const closed = L.pts[0][0] === L.pts[L.pts.length - 1][0] && L.pts[0][1] === L.pts[L.pts.length - 1][1];
     const n = closed ? L.pts.length - 1 : L.pts.length;
     for (let i = 0; i < n; i++){
@@ -346,6 +444,9 @@ function load(){
       const t = el('text', {x:L.pts[i][0], y:L.pts[i][1] + 9, 'text-anchor':'middle', 'font-size':26, 'font-weight':800, 'font-family':'-apple-system,system-ui,sans-serif', fill:'#3B2F2A'}, g);
       t.textContent = i + 1;
     }
+  } else if (L.kind === 'letter'){
+    $('#target').innerHTML = L.strokes.map(st => `<path d="${shapeD(st).slice(0, -1)}" fill="none" stroke="#EFE3D3" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    $('#extras').innerHTML = L.extras || '';
   } else {
     const end = L.pts[L.pts.length - 1];
     $('#target').innerHTML = `<g transform="translate(${end[0]} ${end[1]}) scale(1.35)"><g class="actor-in">${ART[L.home]}</g></g>`;
@@ -353,7 +454,19 @@ function load(){
   }
   drawRoad(); placeHead();
   $('#phase').innerHTML = PHASE_ICON[phase];
-  timers.push(setTimeout(() => { if (L.kind === 'path') say(tr(L.intro)); else say(T('Liga os pontinhos!', 'Connect the dots!')); }, 500));
+  drawName();
+  timers.push(setTimeout(() => say(introText()), 500));
+}
+function introText(){
+  if (L.kind === 'path') return tr(L.intro);
+  if (L.kind === 'dots') return T('Liga os pontinhos!', 'Connect the dots!');
+  if (L.name) return L.ni === 0 ? T('Vamos escrever Raphaela!', "Let's write Raphaela!") : T('Letra ' + L.pt + '!', 'Letter ' + L.en + '!');
+  return T('Número ' + NUM[L.n - 1] + '!', 'Number ' + NUM_EN[L.n - 1] + '!');
+}
+function drawName(){
+  const s = $('#nameStrip');
+  s.hidden = !L.name; if (!L.name) return;
+  s.innerHTML = NAME_TXT.split('').map((ch, i) => `<span class="${i < L.ni ? 'done' : i === L.ni ? 'cur' : ''}" style="--c:hsl(${i * 45},85%,55%)">${ch}</span>`).join('');
 }
 function drawRoad(){
   const r = $('#road'); r.innerHTML = '';
@@ -361,8 +474,9 @@ function drawRoad(){
   const d = segD(segs[seg].s);
   el('path', {d, fill:'none', stroke:'#FFE0B5', 'stroke-width':r1(tol * 2), 'stroke-linecap':'round', 'stroke-linejoin':'round'}, r);
   el('path', {d, fill:'none', stroke:'#E2B47C', 'stroke-width':7, 'stroke-dasharray':'2 22', 'stroke-linecap':'round'}, r);
-  if (L.kind === 'path') for (let k = seg + 1; k < segs.length; k++)      // o resto do caminho, bem clarinho
+  if (L.kind !== 'dots') for (let k = seg + 1; k < segs.length && (L.kind === 'path' || segs[k].stroke === segs[seg].stroke); k++)   // o resto do traço, bem clarinho
     el('path', {d:segD(segs[k].s), fill:'none', stroke:'#E2B47C', 'stroke-width':6, 'stroke-dasharray':'2 22', opacity:.45}, r);
+  if (L.kind !== 'dots') return;
   const closed = L.pts[0][0] === L.pts[L.pts.length - 1][0] && L.pts[0][1] === L.pts[L.pts.length - 1][1];
   const nextI = closed && seg + 1 === L.pts.length - 1 ? 0 : seg + 1;
   document.querySelectorAll('.dot').forEach(g => {
@@ -383,6 +497,16 @@ function placeHead(){
     $('#actorPos').setAttribute('transform', `translate(${r1(p.x)} ${r1(p.y)}) scale(1.25)`);
     if (Math.abs(q.x - b.x) > .5) $('#actorFlip').setAttribute('transform', `scale(${flip} 1)`);
     m.innerHTML = active ? '' : `<circle class="halo" cx="${r1(p.x)}" cy="${r1(p.y)}" r="70" fill="none" stroke="#FFD21F" stroke-width="8"/>`;
+  } else if (L.kind === 'letter'){
+    const sg = segs[seg], s = sg.s, startHere = si === 0 && sg.first && !active;
+    let out = active ? '' : `<circle class="halo" cx="${r1(p.x)}" cy="${r1(p.y)}" r="48" fill="none" stroke="#2DB84B" stroke-width="8"/>`;
+    if (si === 0 && !active){                     // setinha mostrando para onde ir
+      const a = s[Math.min(s.length - 1, 14)], q = s[Math.min(s.length - 1, 34)], ang = Math.atan2(q.y - a.y, q.x - a.x), c = Math.cos(ang), n = Math.sin(ang);
+      out += `<path d="M${r1(q.x + c * 30)} ${r1(q.y + n * 30)}L${r1(q.x - n * 22)} ${r1(q.y + c * 22)}L${r1(q.x + n * 22)} ${r1(q.y - c * 22)}Z" fill="#2DB84B" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`;
+    }
+    out += `<circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="${active ? 16 : 26}" fill="${startHere ? '#2DB84B' : `hsl(${hue()},90%,55%)`}" stroke="#fff" stroke-width="5"/>`;
+    if (startHere) out += `<text x="${r1(p.x)}" y="${r1(p.y + 10)}" text-anchor="middle" font-size="28" font-weight="900" font-family="-apple-system,system-ui,sans-serif" fill="#fff">${sg.stroke + 1}</text>`;
+    m.innerHTML = out;
   } else {
     m.innerHTML = (active ? '' : `<circle class="halo" cx="${r1(p.x)}" cy="${r1(p.y)}" r="42" fill="none" stroke="#2DB84B" stroke-width="8"/>`) +
       `<circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="${active ? 15 : 19}" fill="hsl(${hue()},90%,55%)" stroke="#fff" stroke-width="5"/>`;
@@ -412,7 +536,7 @@ board.addEventListener('pointerdown', e => {
   e.preventDefault(); audio();
   if (e.pointerType === 'pen') penSeen = performance.now();
   else if (e.pointerType === 'touch' && performance.now() - penSeen < 1500) return;      // mão apoiada enquanto usa a caneta
-  if (finished){ replay(); return; }
+  if (finished){ if (L.kind === 'dots') paintAt(e); else replay(); return; }
   if (active != null) return;
   const p = toSvg(e), h = headPt();
   if (Math.hypot(p.x - h.x, p.y - h.y) > Math.max(70, tol * 1.4)){
@@ -422,9 +546,9 @@ board.addEventListener('pointerdown', e => {
   }
   active = e.pointerId; off = false;
   try { board.setPointerCapture(e.pointerId); } catch (_) {}
-  if (!started){
-    started = true; lastPt = null; addPoint(h);
-    if (L.kind === 'dots'){ gotDot(0); say(T('um', 'one')); }
+  if (!started || (L.kind === 'letter' && si === 0 && segs[seg].first)){   // começo de um traço novo
+    started = true; lastPt = null; chunk = null; addPoint(h);
+    if (L.kind === 'dots' && seg === 0){ gotDot(0); say(T('um', 'one')); }
   }
   lastPt = headPt();
   placeHead(); move(e);
@@ -436,6 +560,7 @@ function move(e){
   for (const ev of (evs.length ? evs : [e])) advance(toSvg(ev));
 }
 function advance(p){
+  if (active == null || finished) return;
   const s = segs[seg].s;
   let best = -1, bd = 1e9;
   for (let i = Math.max(0, si - 6), n = Math.min(s.length - 1, si + 60); i <= n; i++){
@@ -456,9 +581,16 @@ function advance(p){
   else placeHead();
 }
 function reached(){
+  if (L.kind === 'letter'){
+    note(NOTES[Math.min(seg + 1, NOTES.length - 1)], .45, .22);
+    if (seg >= segs.length - 1){ complete(); return; }
+    seg++; si = 0;
+    if (segs[seg].first){ active = null; hum(false); lastPt = null; chunk = null; }   // fim do traço: levanta e começa o próximo no ponto verde
+    drawRoad(); placeHead(); return;
+  }
   const k = seg + 1;                              // índice do ponto alcançado
   const closed = L.pts[0][0] === L.pts[L.pts.length - 1][0] && L.pts[0][1] === L.pts[L.pts.length - 1][1];
-  note(NOTES[Math.min(k, NOTES.length - 1)], .5, .24);
+  if (!L.quiet || k >= L.pts.length - 1) note(NOTES[Math.min(k, NOTES.length - 1)], .5, .24);
   if (L.kind === 'dots'){
     const di = closed && k === L.pts.length - 1 ? 0 : k;
     gotDot(di);
@@ -488,15 +620,56 @@ function complete(){
   idx[phase] = (idx[phase] + 1) % PHASES[phase].length; save();
   $('#road').innerHTML = ''; $('#headMark').innerHTML = '';
   document.body.classList.add('done');
-  timers.push(setTimeout(() => {
-    if (L.kind === 'dots') $('#anim').setAttribute('class', 'a-' + L.anim);
-    else document.querySelectorAll('.actor-in').forEach(a => a.classList.add('happy'));
-    sndYay(); floaty(8); say(tr(L.say));
-  }, 350));
   timers.push(setTimeout(() => $('#next').classList.add('show'), 1800));
-  nextTimer = setTimeout(load, 12000);
+  if (L.kind === 'dots'){                          // agora ela pinta o desenho
+    document.body.classList.add('paint'); saidName = false; drawPalette();
+    timers.push(setTimeout(() => { sndYay(); floaty(8); say(tr(L.say)); saidName = true; }, 350));
+    timers.push(setTimeout(() => say(T('Vamos pintar!', "Let's color it!")), 2600));
+    return;
+  }
+  timers.push(setTimeout(() => {
+    if (L.kind === 'letter') $('#anim').setAttribute('class', 'a-bounce');
+    else document.querySelectorAll('.actor-in').forEach(a => a.classList.add('happy'));
+    sndYay(); floaty(8); say(doneText());
+    if (L.name){ const sp = $('#nameStrip').children[L.ni]; if (sp){ sp.className = 'done'; } }
+  }, 350));
+  if (L.name && L.last) timers.push(setTimeout(() => {           // o nome inteiro!
+    $('#nameStrip').classList.add('party'); floaty(20); sndYay(); say(T('Raphaela! O seu nome!', 'Raphaela! Your name!'));
+  }, 1900));
+  nextTimer = setTimeout(load, L.name && L.last ? 15000 : 12000);
 }
-function replay(){ sndYay(); floaty(5); say(tr(L.say)); }
+function doneText(){
+  if (L.kind === 'path' || L.kind === 'dots') return tr(L.say);
+  if (L.name) return T(L.pt + '!', L.en + '!');
+  return T(cap(NUM[L.n - 1]) + '!', cap(NUM_EN[L.n - 1]) + '!');
+}
+function replay(){ sndYay(); floaty(5); say(doneText()); }
+
+/* ---------- pintar o desenho ---------- */
+const PCOLORS = [['rainbow', 'Arco-íris', 'Rainbow'], ['#E8333A', 'Vermelho', 'Red'], ['#FF8A1F', 'Laranja', 'Orange'], ['#FFD21F', 'Amarelo', 'Yellow'],
+  ['#2DB84B', 'Verde', 'Green'], ['#2F7CF6', 'Azul', 'Blue'], ['#8E4FE0', 'Roxo', 'Purple'], ['#FF6FB1', 'Rosa', 'Pink'], ['#8B5A2B', 'Marrom', 'Brown']];
+function drawPalette(){
+  $('#palette').innerHTML = PCOLORS.map(([c, pt]) => `<button class="sw${c === paintColor ? ' on' : ''}" data-c="${c}" aria-label="${pt}" style="background:${c === 'rainbow' ? 'conic-gradient(#E8333A,#FF8A1F,#FFD21F,#2DB84B,#2F7CF6,#8E4FE0,#E8333A)' : c}"></button>`).join('');
+}
+$('#palette').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  paintColor = b.dataset.c; drawPalette();
+  const c = PCOLORS.find(x => x[0] === paintColor); note(880, .15, .15); say(T(c[1], c[2]));
+});
+function paintAt(e){
+  const t = e.target.closest('.pt');
+  if (!t){ replay(); return; }
+  t.setAttribute('fill', paintColor === 'rainbow' ? 'url(#rb)' : paintColor);
+  note(660 + Math.random() * 400, .3, .2); note(1320, .25, .08, 'sine', .06);
+  const p = toSvg(e);
+  for (let i = 0; i < 5; i++){ const c = el('circle', {class:'spark', cx:r1(p.x + (Math.random() - .5) * 90), cy:r1(p.y + (Math.random() - .5) * 90), r:r1(7 + Math.random() * 7), fill:`hsl(${Math.random() * 360},95%,65%)`}, $('#sparks')); setTimeout(() => c.remove(), 950); }
+  if (t.classList.contains('main')){              // pintou o desenho: ele ganha vida
+    $('#anim').setAttribute('class', 'a-' + L.anim);
+    clearTimeout(animT); animT = setTimeout(() => $('#anim').setAttribute('class', ''), 2600);
+    if (!saidName){ saidName = true; say(tr(L.say)); }
+  }
+}
 const STAR = `<svg viewBox="0 0 48 48"><path d="M24 3L30 17L45 18L33 28L37 43L24 35L11 43L15 28L3 18L18 17Z" fill="#FFD21F" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 const HEART = `<svg viewBox="0 0 48 48"><path d="M24 42C10 32 4 24 6 15C8 7 18 5 24 13C30 5 40 7 42 15C44 24 38 32 24 42Z" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.5"/></svg>`;
 function floaty(n){
@@ -513,8 +686,11 @@ $('#next').addEventListener('pointerdown', e => { e.preventDefault(); audio(); n
 /* ---------- fases ---------- */
 const PHASE_ICON = [
   `<svg viewBox="0 0 48 48"><path d="M6 34Q16 6 24 24Q32 42 42 14" fill="none" stroke="url(#ic)" stroke-width="6" stroke-linecap="round"/><defs><linearGradient id="ic"><stop offset="0" stop-color="#E8333A"/><stop offset=".5" stop-color="#FFD21F"/><stop offset="1" stop-color="#2F7CF6"/></linearGradient></defs></svg>`,
+  `<svg viewBox="0 0 48 48" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14Q12 6 18 14Q24 22 30 14Q36 6 42 14" stroke="#2F7CF6"/><path d="M6 32L13 24L20 32L27 24L34 32L41 24" stroke="#E8333A"/><path d="M8 42H40" stroke="#2DB84B"/></svg>`,
   `<svg viewBox="0 0 48 48"><path d="M24 7L42 39H6Z" fill="#FF8A1F" stroke="#2B2320" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="7" r="5" fill="#fff" stroke="#2B2320" stroke-width="2.5"/><circle cx="42" cy="39" r="5" fill="#fff" stroke="#2B2320" stroke-width="2.5"/><circle cx="6" cy="39" r="5" fill="#fff" stroke="#2B2320" stroke-width="2.5"/></svg>`,
-  `<svg viewBox="0 0 48 48"><path d="M44 24Q34 10 18 20L4 12V36L18 28Q34 38 44 24Z" fill="#FF8A1F" stroke="#2B2320" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="22" r="3" fill="#2B2320"/></svg>`
+  `<svg viewBox="0 0 48 48"><path d="M44 24Q34 10 18 20L4 12V36L18 28Q34 38 44 24Z" fill="#FF8A1F" stroke="#2B2320" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="22" r="3" fill="#2B2320"/></svg>`,
+  `<svg viewBox="0 0 48 48"><text x="24" y="34" text-anchor="middle" font-size="24" font-weight="900" font-family="-apple-system,system-ui,sans-serif" fill="#2F7CF6">123</text></svg>`,
+  `<svg viewBox="0 0 48 48"><text x="24" y="38" text-anchor="middle" font-size="36" font-weight="900" font-family="-apple-system,system-ui,sans-serif" fill="#FF6FB1" stroke="#2B2320" stroke-width="1.5">R</text></svg>`
 ];
 $('#phase').addEventListener('pointerdown', e => {
   e.preventDefault(); audio();

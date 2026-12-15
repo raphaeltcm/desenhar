@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF4E4">
+<title>Livrinho de palavras</title>
+<meta name="claude:search" content="Livro de primeiras palavras para criança pequena no iPad, em português e inglês: uma estante com 8 temas (bichos da fazenda, bichos da floresta, frutas, cores, corpo, transportes, coisas da casa e natureza), cada um com 8 figuras grandes. Ao tocar numa figura ela pula, faz seu som e a voz diz o nome; o segundo toque na mesma figura diz o nome na outra língua. Vira a página deslizando o dedo ou nas setas.">
+<style>
+/* VOICE: livro de figuras carinhoso; tocar e ouvir. A palavra escrita aparece só como legenda rápida.
+   IDEA: uma estante de livrinhos; cada página é um tema com 8 figuras grandes.
+   PICTURE: cartões brancos arredondados com figuras de traço grosso, sobre a cor do tema.
+   COLOUR and TYPE: papel creme #FFF4E4, cada tema com sua cor clara, traço #2B2320.
+   LAYOUT: paisagem = 4x2 cartões com setas nas laterais; retrato = 2x4. */
+:root{color-scheme:light;--bg:#FFF4E4;--ink:#3B2F2A;--btn:min(64px,9vmin)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none;font-family:-apple-system,system-ui,sans-serif;color:var(--ink)}
+body{position:fixed;inset:0;transition:background .4s ease}
+button{appearance:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;outline:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.round{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;
+  display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.13)}
+.round svg{width:62%;height:62%;pointer-events:none;overflow:visible}
+#home{left:max(16px,env(safe-area-inset-left))}
+#shelfBtn{left:calc(max(16px,env(safe-area-inset-left)) + var(--btn) + 14px)}
+body.shelf #shelfBtn{display:none}
+.view{position:fixed;inset:0;display:grid;place-items:center;
+  padding:calc(max(16px,env(safe-area-inset-top)) + var(--btn) + 10px) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.view[hidden]{display:none}
+/* estante */
+#shelfGrid{--s:min(20vw,36vh);display:grid;grid-template-columns:repeat(4,var(--s));gap:min(3vmin,28px)}
+@media (orientation:portrait){#shelfGrid{--s:min(40vw,19vh);grid-template-columns:repeat(2,var(--s))}}
+.book{width:var(--s);aspect-ratio:1;border-radius:30px;background:var(--t);display:grid;place-items:center;position:relative;
+  box-shadow:inset 0 -8px 0 rgba(0,0,0,.08),0 8px 18px rgba(120,80,30,.16);transition:transform .15s ease}
+.book::before{content:"";position:absolute;left:9%;top:9%;bottom:9%;width:7%;border-radius:8px;background:rgba(255,255,255,.55)}
+.book svg{width:66%;height:66%;pointer-events:none}
+.book.press{transform:scale(.94)}
+/* página */
+#page{grid-template-columns:auto 1fr auto;gap:min(2vmin,18px)}
+#cards{--c:min(19vw,35vh);display:grid;grid-template-columns:repeat(4,var(--c));gap:min(2.6vmin,24px);justify-content:center;align-content:center;
+  transition:transform .3s ease,opacity .3s ease}
+@media (orientation:portrait){#cards{--c:min(38vw,19vh);grid-template-columns:repeat(2,var(--c))}}
+#cards.out-l{transform:translateX(-14%);opacity:0}
+#cards.out-r{transform:translateX(14%);opacity:0}
+#cards.noanim{transition:none}
+.card{width:var(--c);aspect-ratio:1;border-radius:26px;background:#fff;display:grid;place-items:center;position:relative;
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.06),0 6px 14px rgba(120,80,30,.14);transition:transform .12s ease}
+.card svg{width:78%;height:78%;pointer-events:none;overflow:visible}
+.card.press{transform:scale(.94)}
+.card.boing svg{animation:boing .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes boing{25%{transform:scale(1.18) rotate(-6deg)}55%{transform:scale(.94) rotate(4deg)}}
+.card.heard{box-shadow:inset 0 0 0 5px var(--t2,#FFD21F),0 6px 14px rgba(120,80,30,.14)}
+.word{position:absolute;left:50%;bottom:-6%;transform:translate(-50%,30%) scale(.6);opacity:0;padding:6px 14px;border-radius:16px;background:#fff;
+  font-weight:800;font-size:clamp(15px,2.6vmin,24px);white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.15);pointer-events:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s ease;z-index:2}
+.word.show{transform:translate(-50%,30%) scale(1);opacity:1}
+.word.en{background:#DDF1FF}
+.arrow{width:calc(var(--btn) * 1.25);height:calc(var(--btn) * 1.25);border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;
+  box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.arrow svg{width:46%;height:46%;pointer-events:none}
+@media (orientation:portrait){
+  #page{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  #prev,#next{position:fixed;bottom:max(18px,env(safe-area-inset-bottom))}
+  #prev{left:max(18px,env(safe-area-inset-left))} #next{right:max(18px,env(safe-area-inset-right))}
+}
+</style>
+<button id="home" class="round" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
+<button id="shelfBtn" class="round" aria-label="Estante"><svg viewBox="0 0 48 48" stroke="#3B2F2A" stroke-width="3" stroke-linejoin="round"><rect x="6" y="10" width="9" height="30" rx="2" fill="#FF6FB1"/><rect x="16" y="6" width="9" height="34" rx="2" fill="#FFD21F"/><rect x="27" y="12" width="9" height="28" rx="2" fill="#2DB84B" transform="rotate(-12 31 26)"/><path d="M4 42H44" stroke-width="4" stroke-linecap="round"/></svg></button>
+
+<section id="shelf" class="view"><div id="shelfGrid"></div></section>
+<section id="page" class="view" hidden>
+  <button id="prev" class="arrow" aria-label="Página anterior"><svg viewBox="0 0 48 48"><path d="M32 8L12 24L32 40" fill="none" stroke="#3B2F2A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="cards"></div>
+  <button id="next" class="arrow" aria-label="Próxima página"><svg viewBox="0 0 48 48"><path d="M16 8L36 24L16 40" fill="none" stroke="#3B2F2A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const r1 = v => Math.round(v * 10) / 10;
+const S = 'stroke="#2B2320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const eye = (x, y, r = 5.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2B2320"/><circle cx="${r1(x + r * .33)}" cy="${r1(y - r * .35)}" r="${r1(r * .33)}" fill="#fff"/>`;
+const cheek = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#FF8FAE" opacity=".55"/>`;
+const puffs = (list, fill) =>
+  list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${S}/>`).join('') +
+  list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
+const ring = (cx, cy, R, n, r, fill) => {
+  const pts = Array.from({length:n}, (_, k) => { const t = k / n * Math.PI * 2; return [r1(cx + R * Math.cos(t)), r1(cy + R * Math.sin(t)), r]; });
+  return puffs(pts.concat([[cx, cy, R]]), fill);
+};
+
+/* ---------- bichinhos (os mesmos do piano, 100x100) ---------- */
+const ANIMALS = {
+  vaca: {n:'a vaquinha', a:`<path d="M30 27Q22 14 30 11Q33 20 38 24Z" fill="#F3E3C3" ${S}/><path d="M70 27Q78 14 70 11Q67 20 62 24Z" fill="#F3E3C3" ${S}/>
+    <ellipse cx="19" cy="42" rx="11" ry="6.5" transform="rotate(-20 19 42)" fill="#fff" ${S}/><ellipse cx="81" cy="42" rx="11" ry="6.5" transform="rotate(20 81 42)" fill="#fff" ${S}/>
+    <ellipse cx="50" cy="50" rx="29" ry="30" fill="#fff" ${S}/><path d="M28 36Q36 24 46 32Q42 44 31 42Z" fill="#6B4A3A"/>
+    <ellipse cx="50" cy="69" rx="21" ry="14" fill="#FFB5C8" ${S}/><ellipse cx="43" cy="69" rx="3" ry="4" fill="#9C4060"/><ellipse cx="57" cy="69" rx="3" ry="4" fill="#9C4060"/>${eye(40, 47)}${eye(60, 47)}`},
+  porco: {n:'o porquinho', a:`<path d="M27 34L23 12L43 23Z" fill="#FF9EBB" ${S}/><path d="M73 34L77 12L57 23Z" fill="#FF9EBB" ${S}/>
+    <circle cx="50" cy="54" r="32" fill="#FFB5C8" ${S}/><ellipse cx="50" cy="63" rx="14" ry="10" fill="#FF8FAE" ${S}/>
+    <ellipse cx="45" cy="63" rx="2.6" ry="3.6" fill="#9C4060"/><ellipse cx="55" cy="63" rx="2.6" ry="3.6" fill="#9C4060"/>${eye(38, 46)}${eye(62, 46)}${cheek(28, 62)}${cheek(72, 62)}`},
+  cachorro: {n:'o cachorrinho', a:`<ellipse cx="50" cy="53" rx="28" ry="30" fill="#E9B87A" ${S}/>
+    <path d="M30 29Q13 31 15 62Q22 72 31 59Q30 44 36 33Z" fill="#8B5A2B" ${S}/><path d="M70 29Q87 31 85 62Q78 72 69 59Q70 44 64 33Z" fill="#8B5A2B" ${S}/>
+    <ellipse cx="50" cy="67" rx="16" ry="12" fill="#F6DDB8" ${S}/><path d="M47 73Q50 83 53 73Z" fill="#FF6F91" ${S}/>
+    <ellipse cx="50" cy="61" rx="6.5" ry="4.8" fill="#2B2320"/><path d="M50 65V70M43 70Q50 76 57 70" fill="none" ${S}/>${eye(39, 47)}${eye(61, 47)}`},
+  gato: {n:'o gatinho', a:`<path d="M25 40L27 11L47 26Z" fill="#FFA94D" ${S}/><path d="M75 40L73 11L53 26Z" fill="#FFA94D" ${S}/>
+    <path d="M30 31L31 19L40 27Z" fill="#FFB5C8"/><path d="M70 31L69 19L60 27Z" fill="#FFB5C8"/>
+    <circle cx="50" cy="55" r="30" fill="#FFA94D" ${S}/><path d="M44 27L46 35M50 26V35M56 27L54 35" fill="none" ${S}/>
+    <path d="M46 61H54L50 66Z" fill="#FF6F91" ${S}/><path d="M50 66Q46 72 42 69M50 66Q54 72 58 69M34 62H17M34 67L19 72M66 62H83M66 67L81 72" fill="none" ${S}/>${eye(39, 51)}${eye(61, 51)}`},
+  pato: {n:'o patinho', a:`<path d="M47 24Q42 11 49 9Q52 16 57 13Q57 22 53 25Z" fill="#FFD21F" ${S}/><circle cx="50" cy="53" r="30" fill="#FFD21F" ${S}/>
+    <ellipse cx="50" cy="67" rx="19" ry="8.5" fill="#FF8A1F" ${S}/><path d="M33 67H67" fill="none" ${S}/>${eye(40, 47)}${eye(60, 47)}${cheek(27, 58)}${cheek(73, 58)}`},
+  ovelha: {n:'a ovelhinha', a:ring(50, 50, 31, 11, 11, '#fff') +
+    `<ellipse cx="24" cy="54" rx="10" ry="5.5" transform="rotate(-15 24 54)" fill="#F3D9C0" ${S}/><ellipse cx="76" cy="54" rx="10" ry="5.5" transform="rotate(15 76 54)" fill="#F3D9C0" ${S}/>
+    <ellipse cx="50" cy="57" rx="18" ry="22" fill="#F3D9C0" ${S}/>
+    <circle cx="40" cy="37" r="9" fill="#fff" ${S}/><circle cx="60" cy="37" r="9" fill="#fff" ${S}/><circle cx="50" cy="33" r="10" fill="#fff" ${S}/>
+    <path d="M45 67Q50 71 55 67" fill="none" ${S}/>${eye(43, 54)}${eye(57, 54)}`},
+  sapo: {n:'o sapinho', a:`<circle cx="31" cy="31" r="14" fill="#4CC45B" ${S}/><circle cx="69" cy="31" r="14" fill="#4CC45B" ${S}/>
+    <ellipse cx="50" cy="59" rx="37" ry="27" fill="#4CC45B" ${S}/><circle cx="31" cy="31" r="14" fill="#4CC45B"/><circle cx="69" cy="31" r="14" fill="#4CC45B"/>
+    <circle cx="31" cy="30" r="8.5" fill="#fff" ${S}/><circle cx="69" cy="30" r="8.5" fill="#fff" ${S}/>${eye(32, 31)}${eye(68, 31)}
+    <circle cx="46" cy="51" r="1.7" fill="#2B2320"/><circle cx="54" cy="51" r="1.7" fill="#2B2320"/>
+    <path d="M27 61Q50 82 73 61" fill="none" ${S}/>${cheek(21, 64)}${cheek(79, 64)}`},
+  leao: {n:'o leãozinho', a:ring(50, 52, 31, 12, 12, '#D9822B') +
+    `<circle cx="32" cy="35" r="7.5" fill="#FFC94D" ${S}/><circle cx="68" cy="35" r="7.5" fill="#FFC94D" ${S}/>
+    <circle cx="50" cy="54" r="24" fill="#FFC94D" ${S}/><ellipse cx="50" cy="65" rx="11" ry="8" fill="#FFE3A3" ${S}/>
+    <path d="M45 59H55L50 64Z" fill="#7A3E1D" ${S}/><path d="M50 64V67M45 69Q50 73 55 69" fill="none" ${S}/>${eye(42, 50)}${eye(58, 50)}`}
+};
+const FR = {
+  'maçã': {k:'fruit', s:`<path d="M50 30C38 22 16 26 16 52C16 76 34 92 50 86C66 92 84 76 84 52C84 26 62 22 50 30Z" fill="#E8333A" ${S}/><path d="M50 30Q50 18 56 9" fill="none" ${S}/><path d="M54 20Q68 7 80 15Q67 27 54 20Z" fill="#2DB84B" ${S}/><ellipse cx="32" cy="46" rx="6" ry="11" fill="#fff" opacity=".45"/>`},
+  'banana': {k:'fruit', s:`<path d="M20 24Q12 70 50 84Q82 92 92 70Q62 74 44 58Q30 44 32 22Z" fill="#FFD21F" ${S}/><path d="M20 24L22 12L33 15L32 22Z" fill="#8B5A2B" ${S}/><path d="M28 34Q30 58 50 72" fill="none" stroke="#E0B300" stroke-width="3" stroke-linecap="round"/>`},
+  'uva': {k:'fruit', s:`<path d="M50 22Q52 12 60 8" fill="none" ${S}/><path d="M54 16Q68 4 80 12Q66 24 54 16Z" fill="#2DB84B" ${S}/>` +
+    [[34, 34], [50, 32], [66, 34], [42, 50], [58, 50], [34, 64], [50, 66], [66, 64], [50, 82]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="#8E4FE0" ${S}/>`).join('') +
+    `<circle cx="46" cy="28" r="3" fill="#fff" opacity=".6"/>`},
+  'laranja': {k:'fruit', s:`<circle cx="50" cy="55" r="34" fill="#FF8A1F" ${S}/><path d="M50 21Q50 12 55 8" fill="none" ${S}/><path d="M52 18Q64 6 76 13Q64 24 52 18Z" fill="#2DB84B" ${S}/>
+    <circle cx="38" cy="48" r="2" fill="#D9701A"/><circle cx="60" cy="62" r="2" fill="#D9701A"/><circle cx="48" cy="72" r="2" fill="#D9701A"/><ellipse cx="36" cy="40" rx="5" ry="8" fill="#fff" opacity=".4"/>`},
+  'morango': {k:'fruit', s:`<path d="M50 92C24 76 14 50 20 38C28 24 72 24 80 38C86 50 76 76 50 92Z" fill="#E8333A" ${S}/>` +
+    [[36, 44], [50, 42], [64, 44], [42, 58], [58, 58], [50, 72], [34, 60], [66, 60]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2" ry="3" fill="#FFE27A"/>`).join('') +
+    `<path d="M50 30L38 18L46 28L32 26L44 32L50 24L56 32L68 26L54 28L62 18Z" fill="#2DB84B" ${S}/>`},
+  'melancia': {k:'fruit', s:`<path d="M6 36H94Q94 94 50 94Q6 94 6 36Z" fill="#2DB84B" ${S}/><path d="M14 36H86Q86 84 50 84Q14 84 14 36Z" fill="#FF5A6A"/><path d="M6 36H94" fill="none" ${S}/>` +
+    [[32, 50], [50, 56], [68, 50], [42, 68], [58, 68]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#2B2320"/>`).join('')}
+};
+const face = (x, y, k = 1, light) => { const c = light ? '#fff' : '#2B2320';
+  return `<circle cx="${x - 9 * k}" cy="${y}" r="${3.6 * k}" fill="${c}"/><circle cx="${x + 9 * k}" cy="${y}" r="${3.6 * k}" fill="${c}"/>
+  <path d="M${x - 7 * k} ${y + 8 * k}Q${x} ${y + 14 * k} ${x + 7 * k} ${y + 8 * k}" fill="none" stroke="${c}" stroke-width="${3 * k}" stroke-linecap="round"/>`; };
+const SKIN = '#F4C9A0';
+const blob = c => `<path d="M50 14Q62 14 66 26Q80 22 84 36Q92 48 82 58Q88 74 72 80Q66 92 50 86Q36 94 28 82Q12 78 18 62Q8 50 18 38Q20 22 36 24Q38 14 50 14Z" fill="${c}" ${S}/>
+  <circle cx="86" cy="22" r="5" fill="${c}" ${S}/><circle cx="14" cy="86" r="4" fill="${c}" ${S}/><circle cx="90" cy="84" r="3.5" fill="${c}" ${S}/>` + face(50, 48, 1.3, c === '#2B2B2B');
+const tube = (d, c, w = 11) => `<path d="${d}" fill="none" stroke="#2B2320" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/* ---------- as figuras (desenhos originais, 100x100) ---------- */
+const ART = {
+  // fazenda
+  vaca:ANIMALS.vaca.a, porco:ANIMALS.porco.a, ovelha:ANIMALS.ovelha.a, pato:ANIMALS.pato.a, cachorro:ANIMALS.cachorro.a, gato:ANIMALS.gato.a, leao:ANIMALS.leao.a,
+  galinha:`<path d="M38 26Q34 12 43 14Q45 5 53 11Q61 7 62 18Q68 21 62 28Z" fill="#E8333A" ${S}/><circle cx="50" cy="54" r="29" fill="#fff" ${S}/>
+    <path d="M47 64Q45 77 50 77Q55 77 53 64Z" fill="#E8333A" ${S}/><path d="M43 55L50 66L57 55Z" fill="#FFB020" ${S}/>${eye(40, 46)}${eye(60, 46)}${cheek(29, 58)}${cheek(71, 58)}`,
+  cavalo:`<path d="M33 32L29 11L43 25Z" fill="#A0673A" ${S}/><path d="M67 32L71 11L57 25Z" fill="#A0673A" ${S}/>
+    <ellipse cx="50" cy="52" rx="24" ry="34" fill="#A0673A" ${S}/><path d="M47 30H53L52 58H48Z" fill="#fff"/>
+    <path d="M37 24Q50 8 63 24Q57 32 50 29Q43 32 37 24Z" fill="#5A3A1E" ${S}/>
+    <ellipse cx="50" cy="73" rx="18" ry="13" fill="#D9A066" ${S}/><ellipse cx="44" cy="74" rx="2.6" ry="3.6" fill="#5A3A1E"/><ellipse cx="56" cy="74" rx="2.6" ry="3.6" fill="#5A3A1E"/>${eye(40, 46)}${eye(60, 46)}`,
+  // floresta
+  macaco:`<circle cx="18" cy="50" r="11" fill="#8B5A2B" ${S}/><circle cx="82" cy="50" r="11" fill="#8B5A2B" ${S}/><circle cx="18" cy="50" r="5.5" fill="#F4D9B0"/><circle cx="82" cy="50" r="5.5" fill="#F4D9B0"/>
+    <circle cx="50" cy="50" r="32" fill="#8B5A2B" ${S}/>
+    <path d="M50 36Q40 25 32 33Q24 43 32 56Q28 77 50 80Q72 77 68 56Q76 43 68 33Q60 25 50 36Z" fill="#F4D9B0" ${S}/>
+    <circle cx="47" cy="60" r="1.8" fill="#2B2320"/><circle cx="53" cy="60" r="1.8" fill="#2B2320"/><path d="M40 67Q50 76 60 67" fill="none" ${S}/>${eye(41, 46)}${eye(59, 46)}`,
+  elefante:`<ellipse cx="20" cy="44" rx="18" ry="24" fill="#AEB6C4" ${S}/><ellipse cx="80" cy="44" rx="18" ry="24" fill="#AEB6C4" ${S}/>
+    <ellipse cx="22" cy="45" rx="10" ry="15" fill="#F6C5D4"/><ellipse cx="78" cy="45" rx="10" ry="15" fill="#F6C5D4"/>
+    <path d="M42 56Q40 80 50 90Q58 95 63 88Q56 86 55 78Q57 66 59 56Z" fill="#AEB6C4" ${S}/>
+    <circle cx="50" cy="44" r="26" fill="#AEB6C4" ${S}/><path d="M43 68Q50 60 57 68" fill="#AEB6C4"/>${eye(40, 40)}${eye(60, 40)}${cheek(33, 52)}${cheek(67, 52)}`,
+  girafa:`<path d="M39 26V11M61 26V11" stroke="#C98B4E" stroke-width="6" stroke-linecap="round"/><circle cx="39" cy="10" r="5.5" fill="#8B5A2B" ${S}/><circle cx="61" cy="10" r="5.5" fill="#8B5A2B" ${S}/>
+    <ellipse cx="24" cy="32" rx="11" ry="5.5" transform="rotate(-25 24 32)" fill="#FFC94D" ${S}/><ellipse cx="76" cy="32" rx="11" ry="5.5" transform="rotate(25 76 32)" fill="#FFC94D" ${S}/>
+    <ellipse cx="50" cy="44" rx="23" ry="25" fill="#FFC94D" ${S}/><ellipse cx="50" cy="70" rx="18" ry="16" fill="#FFE3A3" ${S}/>
+    <circle cx="36" cy="34" r="4.5" fill="#C98B4E"/><circle cx="63" cy="32" r="5" fill="#C98B4E"/><circle cx="62" cy="54" r="3.5" fill="#C98B4E"/><circle cx="35" cy="55" r="3" fill="#C98B4E"/>
+    <ellipse cx="44" cy="72" rx="2.6" ry="3.4" fill="#8B5A2B"/><ellipse cx="56" cy="72" rx="2.6" ry="3.4" fill="#8B5A2B"/>${eye(41, 46)}${eye(59, 46)}`,
+  zebra:`<path d="M33 28L28 9L43 21Z" fill="#fff" ${S}/><path d="M67 28L72 9L57 21Z" fill="#fff" ${S}/>
+    <ellipse cx="50" cy="50" rx="24" ry="32" fill="#fff" ${S}/>
+    <path d="M28 36Q37 39 44 32M27 48Q36 51 42 45M72 36Q63 39 56 32M73 48Q64 51 58 45M46 21Q50 28 54 21" fill="none" stroke="#2B2320" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M40 22Q50 2 60 22Q50 17 40 22Z" fill="#2B2320"/>
+    <ellipse cx="50" cy="72" rx="17" ry="12" fill="#6B6B78" ${S}/><ellipse cx="44" cy="72" rx="2.6" ry="3.4" fill="#2B2320"/><ellipse cx="56" cy="72" rx="2.6" ry="3.4" fill="#2B2320"/>${eye(39, 52)}${eye(61, 52)}`,
+  urso:`<circle cx="25" cy="27" r="12" fill="#A0673A" ${S}/><circle cx="75" cy="27" r="12" fill="#A0673A" ${S}/><circle cx="25" cy="27" r="6" fill="#D9A066"/><circle cx="75" cy="27" r="6" fill="#D9A066"/>
+    <circle cx="50" cy="54" r="31" fill="#A0673A" ${S}/><ellipse cx="50" cy="67" rx="15" ry="12" fill="#E9C89A" ${S}/>
+    <ellipse cx="50" cy="61" rx="6" ry="4.5" fill="#2B2320"/><path d="M50 65V70M44 71Q50 76 56 71" fill="none" ${S}/>${eye(38, 48)}${eye(62, 48)}`,
+  cobra:tube('M24 80Q16 66 34 64H62Q80 64 80 76Q80 88 62 88H36', '#4CC45B') + tube('M62 64Q76 54 66 40', '#4CC45B') +
+    `<path d="M57 45L53 55M53 55L49 53M53 55L52 59" fill="none" stroke="#E8333A" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="63" cy="33" rx="18" ry="13" fill="#4CC45B" ${S}/>${eye(57, 30, 4.4)}${eye(69, 30, 4.4)}
+    <circle cx="40" cy="64" r="2.6" fill="#FFD21F"/><circle cx="54" cy="64" r="2.6" fill="#FFD21F"/><circle cx="72" cy="80" r="2.6" fill="#FFD21F"/><circle cx="50" cy="88" r="2.6" fill="#FFD21F"/>`,
+  coruja:`<path d="M26 28L21 8L40 20Z" fill="#8B5A2B" ${S}/><path d="M74 28L79 8L60 20Z" fill="#8B5A2B" ${S}/>
+    <ellipse cx="50" cy="54" rx="32" ry="36" fill="#A0673A" ${S}/><ellipse cx="50" cy="70" rx="20" ry="18" fill="#E9C89A"/>
+    <path d="M40 66Q44 70 48 66M52 66Q56 70 60 66M44 76Q48 80 52 76M48 76" fill="none" stroke="#B9844A" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="37" cy="42" r="13" fill="#fff" ${S}/><circle cx="63" cy="42" r="13" fill="#fff" ${S}/>${eye(37, 43, 6.5)}${eye(63, 43, 6.5)}
+    <path d="M45 52L50 62L55 52Z" fill="#FFB020" ${S}/>`,
+  // frutas
+  'maçã':FR['maçã'].s, banana:FR.banana.s, uva:FR.uva.s, laranja:FR.laranja.s, morango:FR.morango.s, melancia:FR.melancia.s,
+  abacaxi:`<path d="M50 32L38 6L47 18L50 1L53 18L62 6Z" fill="#2DB84B" ${S}/><ellipse cx="50" cy="62" rx="25" ry="32" fill="#FFC21F" ${S}/>` +
+    [[40, 46], [52, 42], [62, 50], [37, 60], [50, 58], [63, 66], [42, 74], [55, 76], [48, 88]].map(([x, y]) => `<path d="M${x - 4} ${y - 3}L${x} ${y + 2}L${x + 4} ${y - 3}" fill="none" stroke="#D99A00" stroke-width="2.6" stroke-linecap="round"/>`).join(''),
+  pera:`<path d="M50 20Q50 12 56 7" fill="none" ${S}/><path d="M53 15Q64 6 74 12Q64 22 53 15Z" fill="#2DB84B" ${S}/>
+    <path d="M50 20Q40 22 40 40Q40 50 30 62Q24 76 36 86Q50 94 64 86Q76 76 70 62Q60 50 60 40Q60 22 50 20Z" fill="#B5E33A" ${S}/><ellipse cx="38" cy="70" rx="5" ry="9" fill="#fff" opacity=".4"/>`,
+  // cores
+  vermelho:blob('#E8333A'), azul:blob('#2F7CF6'), amarelo:blob('#FFD21F'), verde:blob('#2DB84B'),
+  laranjaCor:blob('#FF8A1F'), roxo:blob('#8E4FE0'), rosa:blob('#FF6FB1'), preto:blob('#2B2B2B'),
+  // corpo
+  olho:`<path d="M8 50Q50 12 92 50Q50 88 8 50Z" fill="#fff" ${S}/><circle cx="50" cy="50" r="19" fill="#5AA9E6" ${S}/><circle cx="50" cy="50" r="8.5" fill="#2B2320"/><circle cx="56" cy="44" r="4.5" fill="#fff"/>
+    <path d="M25 33L19 23M39 26L36 15M61 26L64 15M75 33L81 23" fill="none" ${S}/>`,
+  nariz:`<path d="M45 14Q44 48 30 62Q23 75 36 79Q44 83 50 77Q56 83 64 79Q77 75 70 62Q56 48 55 14Z" fill="${SKIN}" ${S}/>
+    <ellipse cx="40" cy="70" rx="4.5" ry="3" fill="#B97A55"/><ellipse cx="60" cy="70" rx="4.5" ry="3" fill="#B97A55"/><ellipse cx="44" cy="44" rx="3" ry="8" fill="#fff" opacity=".35"/>`,
+  boca:`<path d="M12 46Q31 33 50 41Q69 33 88 46Q71 80 50 80Q29 80 12 46Z" fill="#E8546A" ${S}/><path d="M24 50Q50 57 76 50L72 58Q50 65 28 58Z" fill="#fff" ${S}/><path d="M16 47Q50 54 84 47" fill="none" ${S}/>`,
+  orelha:`<path d="M40 12Q76 8 78 42Q80 64 61 73Q55 91 40 87Q29 83 33 71Q38 60 35 50Q26 29 40 12Z" fill="${SKIN}" ${S}/>
+    <path d="M46 27Q65 27 63 46Q61 59 50 59Q43 51 50 42" fill="none" stroke="#B97A55" stroke-width="3.5" stroke-linecap="round"/>`,
+  'mão':`<g fill="${SKIN}" ${S}><rect x="30" y="16" width="10" height="40" rx="5"/><rect x="41.5" y="10" width="10" height="46" rx="5"/><rect x="53" y="14" width="10" height="42" rx="5"/><rect x="64" y="22" width="9" height="34" rx="4.5"/>
+    <rect x="12" y="44" width="10" height="30" rx="5" transform="rotate(-38 17 59)"/></g>
+    <path d="M28 46H74V70Q74 89 51 89Q28 89 28 70Z" fill="${SKIN}"/><path d="M28 52V70Q28 89 51 89Q74 89 74 70V50" fill="none" ${S}/>`,
+  'pé':`<path d="M50 36Q71 36 70 58Q70 70 64 80Q58 92 48 90Q35 88 33 74Q30 60 32 50Q34 36 50 36Z" fill="${SKIN}" ${S}/>
+    <g fill="${SKIN}" ${S}><circle cx="37" cy="25" r="8"/><circle cx="50" cy="19" r="6.5"/><circle cx="61" cy="19" r="6"/><circle cx="70" cy="24" r="5.5"/><circle cx="77" cy="32" r="5"/></g>`,
+  cabelo:`<circle cx="20" cy="42" r="13" fill="#8B5A2B" ${S}/><circle cx="80" cy="42" r="13" fill="#8B5A2B" ${S}/><path d="M17 31L24 35M83 31L76 35" stroke="#FF6FB1" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="50" cy="56" r="28" fill="${SKIN}" ${S}/><path d="M21 56Q18 22 50 21Q82 22 79 56Q71 37 50 38Q33 36 21 56Z" fill="#8B5A2B" ${S}/>
+    ${eye(40, 59, 4.4)}${eye(60, 59, 4.4)}<path d="M43 70Q50 76 57 70" fill="none" ${S}/>${cheek(32, 67)}${cheek(68, 67)}`,
+  barriga:`<ellipse cx="50" cy="58" rx="33" ry="31" fill="${SKIN}" ${S}/><path d="M17 16H83V36Q66 42 50 42Q34 42 17 36Z" fill="#FF6FB1" ${S}/>
+    <circle cx="35" cy="26" r="3" fill="#fff"/><circle cx="50" cy="31" r="3" fill="#fff"/><circle cx="65" cy="26" r="3" fill="#fff"/>
+    <path d="M47 64Q50 58 54 62Q53 67 48 66" fill="none" ${S}/>`,
+  // transportes
+  carro:`<path d="M8 66V53Q8 46 16 44L29 42L39 28Q43 24 49 24H64Q70 24 74 30L82 42Q92 44 92 53V66Z" fill="#E8333A" ${S}/>
+    <path d="M42 30H55V42H33Z" fill="#9ED8FF" ${S}/><path d="M60 30H66Q70 30 72 34L76 42H60Z" fill="#9ED8FF" ${S}/><circle cx="88" cy="52" r="3.5" fill="#FFD21F" ${S}/>
+    <circle cx="28" cy="67" r="11" fill="#3B3B44" ${S}/><circle cx="28" cy="67" r="4.5" fill="#C9D2DE"/><circle cx="72" cy="67" r="11" fill="#3B3B44" ${S}/><circle cx="72" cy="67" r="4.5" fill="#C9D2DE"/>`,
+  'ônibus':`<rect x="6" y="24" width="88" height="46" rx="9" fill="#FFD21F" ${S}/><path d="M6 56H94" stroke="#FF8A1F" stroke-width="5"/>
+    <g fill="#9ED8FF" ${S}><rect x="14" y="32" width="14" height="14" rx="3"/><rect x="32" y="32" width="14" height="14" rx="3"/><rect x="50" y="32" width="14" height="14" rx="3"/><rect x="72" y="32" width="15" height="28" rx="3"/></g>
+    <circle cx="26" cy="72" r="9" fill="#3B3B44" ${S}/><circle cx="74" cy="72" r="9" fill="#3B3B44" ${S}/><circle cx="26" cy="72" r="3.5" fill="#C9D2DE"/><circle cx="74" cy="72" r="3.5" fill="#C9D2DE"/>`,
+  'avião':`<path d="M42 46L56 46L46 26H38Z" fill="#5E9FE6" ${S}/><path d="M14 47L9 26H20L32 46Z" fill="#2F7CF6" ${S}/>
+    <path d="M8 54Q8 45 22 45H76Q90 45 93 53Q90 61 76 61H22Q8 61 8 54Z" fill="#fff" ${S}/><path d="M80 47Q88 49 91 53H80Z" fill="#9ED8FF"/>
+    <g fill="#9ED8FF"><circle cx="32" cy="52" r="3"/><circle cx="42" cy="52" r="3"/><circle cx="52" cy="52" r="3"/><circle cx="62" cy="52" r="3"/></g>
+    <path d="M40 56L58 56L46 80H35Z" fill="#2F7CF6" ${S}/>`,
+  barco:`<path d="M48 58V10" fill="none" ${S}/><path d="M51 13L81 52H51Z" fill="#fff" ${S}/><path d="M45 22L23 52H45Z" fill="#FFD21F" ${S}/><path d="M48 10L60 14L48 18" fill="#E8333A" ${S}/>
+    <path d="M8 58H92L77 80H23Z" fill="#E8333A" ${S}/><circle cx="36" cy="68" r="3.5" fill="#fff"/><circle cx="50" cy="68" r="3.5" fill="#fff"/><circle cx="64" cy="68" r="3.5" fill="#fff"/>
+    <path d="M4 89Q14 83 24 89Q34 95 44 89Q54 83 64 89Q74 95 84 89Q92 85 96 89" fill="none" stroke="#2F9BE0" stroke-width="4.5" stroke-linecap="round"/>`,
+  trem:`<circle cx="27" cy="20" r="6" fill="#DADDE3" ${S}/><circle cx="38" cy="11" r="8" fill="#DADDE3" ${S}/>
+    <path d="M22 46V30H33V46Z" fill="#3B3B44" ${S}/><rect x="12" y="44" width="46" height="26" rx="6" fill="#2DB84B" ${S}/>
+    <rect x="54" y="30" width="34" height="40" rx="4" fill="#2DB84B" ${S}/><rect x="50" y="23" width="42" height="9" rx="3" fill="#E8333A" ${S}/>
+    <rect x="62" y="37" width="18" height="15" rx="3" fill="#9ED8FF" ${S}/><path d="M12 70L4 80H16" fill="#E8333A" ${S}/>
+    <circle cx="24" cy="75" r="8" fill="#3B3B44" ${S}/><circle cx="44" cy="75" r="8" fill="#3B3B44" ${S}/><circle cx="72" cy="74" r="11" fill="#3B3B44" ${S}/><circle cx="72" cy="74" r="4" fill="#C9D2DE"/>`,
+  bicicleta:`<circle cx="25" cy="64" r="18" fill="none" stroke="#2B2320" stroke-width="5"/><circle cx="75" cy="64" r="18" fill="none" stroke="#2B2320" stroke-width="5"/>
+    <path d="M25 64L41 40H67L75 64M41 40L50 64L67 40M50 64H25" fill="none" stroke="#E8333A" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 32H50M41 32V40M67 40L64 28H73" fill="none" stroke="#2B2320" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="25" cy="64" r="3.5" fill="#2B2320"/><circle cx="75" cy="64" r="3.5" fill="#2B2320"/><circle cx="50" cy="64" r="5" fill="#FFD21F" ${S}/>`,
+  'caminhão':`<rect x="6" y="26" width="56" height="42" rx="4" fill="#2F7CF6" ${S}/><path d="M62 38H80L92 54V68H62Z" fill="#FF8A1F" ${S}/>
+    <path d="M67 43H78L86 54H67Z" fill="#9ED8FF" ${S}/><path d="M16 36V58M28 36V58M40 36V58M52 36V58" stroke="#5E9FE6" stroke-width="3"/>
+    <circle cx="22" cy="71" r="9.5" fill="#3B3B44" ${S}/><circle cx="48" cy="71" r="9.5" fill="#3B3B44" ${S}/><circle cx="79" cy="71" r="9.5" fill="#3B3B44" ${S}/>
+    <circle cx="22" cy="71" r="3.5" fill="#C9D2DE"/><circle cx="48" cy="71" r="3.5" fill="#C9D2DE"/><circle cx="79" cy="71" r="3.5" fill="#C9D2DE"/>`,
+  'helicóptero':`<path d="M66 50H90V57H66Z" fill="#FFD21F" ${S}/><path d="M91 42V66" stroke="#2B2320" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="44" cy="55" rx="28" ry="20" fill="#FFD21F" ${S}/><path d="M22 52Q24 38 42 38V55H22Z" fill="#9ED8FF" ${S}/>
+    <path d="M44 35V26M8 24H80" fill="none" stroke="#2B2320" stroke-width="5" stroke-linecap="round"/><path d="M24 84H66M32 75V84M56 75V84" fill="none" stroke="#2B2320" stroke-width="4" stroke-linecap="round"/>`,
+  // casa
+  cama:`<rect x="8" y="26" width="13" height="58" rx="5" fill="#A0673A" ${S}/><rect x="18" y="52" width="74" height="18" rx="5" fill="#fff" ${S}/>
+    <path d="M44 48H92V70H44Z" fill="#8EC5FF" ${S}/><path d="M54 48V70M70 48V70" stroke="#5E9FE6" stroke-width="3"/><ellipse cx="32" cy="47" rx="12" ry="7.5" fill="#fff" ${S}/>
+    <path d="M88 70V84" stroke="#2B2320" stroke-width="5" stroke-linecap="round"/>`,
+  copo:`<path d="M30 46H70L66 84H34Z" fill="#FF8A1F"/><path d="M56 64L72 6" stroke="#E8333A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M27 20H73L66 86H34Z" fill="#DDF3FF" opacity=".55" ${S}/><path d="M33 30L37 76" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`,
+  colher:`<rect x="45" y="44" width="10" height="48" rx="5" fill="#C9D2DE" ${S}/><ellipse cx="50" cy="28" rx="15" ry="21" fill="#C9D2DE" ${S}/><ellipse cx="45" cy="23" rx="4" ry="8" fill="#fff" opacity=".7"/>`,
+  sapato:`<path d="M10 70V54Q10 46 18 46Q30 46 36 40Q42 33 50 38L58 46Q72 50 86 58Q93 62 91 70Z" fill="#E8333A" ${S}/>
+    <path d="M8 70H93V77Q93 82 88 82H13Q8 82 8 77Z" fill="#fff" ${S}/><path d="M40 44L47 51M46 39L53 46M52 36L58 42" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="74" cy="62" r="4" fill="#FFD21F"/>`,
+  cadeira:`<rect x="24" y="12" width="11" height="50" rx="4" fill="#A0673A" ${S}/><path d="M35 22H46M35 36H46" stroke="#A0673A" stroke-width="5"/>
+    <rect x="24" y="52" width="54" height="11" rx="4" fill="#D9A066" ${S}/><rect x="26" y="63" width="8" height="27" rx="3" fill="#A0673A" ${S}/><rect x="68" y="63" width="8" height="27" rx="3" fill="#A0673A" ${S}/>`,
+  mesa:`<path d="M46 40V31Q46 25 50 25Q54 25 54 31V40Z" fill="#8EC5FF" ${S}/><path d="M50 25V12" stroke="#2DB84B" stroke-width="3.5"/><circle cx="50" cy="11" r="6" fill="#FF6FB1" ${S}/>
+    <rect x="8" y="40" width="84" height="12" rx="4" fill="#D9A066" ${S}/><rect x="15" y="52" width="9" height="36" rx="3" fill="#A0673A" ${S}/><rect x="76" y="52" width="9" height="36" rx="3" fill="#A0673A" ${S}/>`,
+  livro:`<path d="M22 14H74Q81 14 81 21V86H29Q22 86 22 79Z" fill="#2F7CF6" ${S}/><path d="M29 78H81V86H29Q23 86 23 82Q23 78 29 78Z" fill="#fff" ${S}/>
+    <path d="M52 30L56 40L67 41L59 48L61 59L52 53L43 59L45 48L37 41L48 40Z" fill="#FFD21F" ${S}/><path d="M30 14V78" stroke="#1E5FCC" stroke-width="3"/>`,
+  escova:`<g transform="rotate(-35 50 50)"><rect x="30" y="46" width="64" height="12" rx="6" fill="#FF6FB1" ${S}/><rect x="6" y="47" width="30" height="10" rx="5" fill="#FF6FB1" ${S}/>
+    <rect x="9" y="31" width="22" height="16" rx="3" fill="#fff" ${S}/><path d="M15 33V45M20 33V45M25 33V45" stroke="#9ED8FF" stroke-width="2.5"/>
+    <path d="M10 31Q12 22 20 25Q26 19 31 26Q33 29 31 31Z" fill="#9EF0E0" ${S}/></g>`,
+  // natureza
+  sol:Array.from({length:8}, (_, i) => { const a = i * 45 * Math.PI / 180; return `<path d="M${r1(50 + Math.cos(a) * 31)} ${r1(50 + Math.sin(a) * 31)}L${r1(50 + Math.cos(a) * 44)} ${r1(50 + Math.sin(a) * 44)}" stroke="#FFB300" stroke-width="7" stroke-linecap="round"/>`; }).join('') +
+    `<circle cx="50" cy="50" r="24" fill="#FFD21F" ${S}/>` + face(50, 47, 1.05) + cheek(37, 56) + cheek(63, 56),
+  lua:`<path d="M64 12A40 40 0 1 0 64 88A38 38 0 1 1 64 12Z" fill="#FFE27A" ${S}/><path d="M30 46Q35 50 40 46" fill="none" ${S}/><path d="M33 60Q38 64 44 60" fill="none" ${S}/>
+    <path d="M78 26L80 31L85 32L81 35L82 40L78 37L74 40L75 35L71 32L76 31Z" fill="#FFD21F" ${S}/><circle cx="84" cy="62" r="3" fill="#FFD21F"/>`,
+  estrela:`<path d="M50 8L61 36L91 37L67 55L76 85L50 67L24 85L33 55L9 37L39 36Z" fill="#FFD21F" ${S}/>` + face(50, 50, 1) + cheek(37, 58) + cheek(63, 58),
+  nuvem:puffs([[30, 56, 18], [48, 44, 22], [68, 52, 18], [50, 62, 18], [80, 62, 12], [20, 66, 12]], '#fff') + face(50, 55, 1),
+  chuva:puffs([[30, 40, 16], [48, 30, 20], [68, 38, 16], [50, 46, 16]], '#C9D6E6') +
+    [[30, 66], [50, 74], [70, 66], [40, 86], [60, 88]].map(([x, y]) => `<path d="M${x} ${y - 9}Q${x + 6} ${y} ${x} ${y + 4}Q${x - 6} ${y} ${x} ${y - 9}Z" fill="#2F9BE0" ${S}/>`).join(''),
+  'árvore':`<path d="M44 92L46 58H54L56 92Z" fill="#A0673A" ${S}/>` + puffs([[34, 46, 18], [50, 30, 22], [66, 46, 18], [50, 52, 18]], '#2DB84B') +
+    `<circle cx="38" cy="40" r="4.5" fill="#E8333A" ${S}/><circle cx="60" cy="32" r="4.5" fill="#E8333A" ${S}/><circle cx="62" cy="52" r="4.5" fill="#E8333A" ${S}/>`,
+  flor:`<path d="M50 52V92" stroke="#2DB84B" stroke-width="6"/><path d="M50 78Q30 62 24 76Q38 88 50 82Z" fill="#2DB84B" ${S}/><path d="M50 70Q68 56 76 68Q64 80 50 74Z" fill="#2DB84B" ${S}/>` +
+    [0, 60, 120, 180, 240, 300].map(a => `<circle cx="${r1(50 + Math.cos(a * Math.PI / 180) * 17)}" cy="${r1(34 + Math.sin(a * Math.PI / 180) * 17)}" r="12" fill="#FF6FB1" ${S}/>`).join('') +
+    `<circle cx="50" cy="34" r="11" fill="#FFD21F" ${S}/>`,
+  'arco-íris':['#E8333A', '#FF8A1F', '#FFD21F', '#2DB84B', '#2F7CF6', '#8E4FE0'].map((c, i) => `<path d="M${10 + i * 6} 72A${40 - i * 6} ${40 - i * 6} 0 0 1 ${90 - i * 6} 72" fill="none" stroke="${c}" stroke-width="6.5"/>`).join('') +
+    puffs([[12, 74, 9], [22, 78, 9], [6, 82, 6]], '#fff') + puffs([[88, 74, 9], [78, 78, 9], [94, 82, 6]], '#fff')
+};
+
+/* ---------- temas ---------- */
+const THEMES = [
+  {pt:'Bichos da fazenda', en:'Farm animals', bg:'#FFE9C2', t:'#FFD58A', icon:'vaca', words:[
+    ['vaca', 'vaca', 'cow', 'vaca'], ['porco', 'porco', 'pig', 'porco'], ['galinha', 'galinha', 'chicken', 'galinha'], ['cavalo', 'cavalo', 'horse', 'cavalo'],
+    ['ovelha', 'ovelha', 'sheep', 'ovelha'], ['pato', 'pato', 'duck', 'pato'], ['cachorro', 'cachorro', 'dog', 'cachorro'], ['gato', 'gato', 'cat', 'gato']]},
+  {pt:'Bichos da floresta', en:'Wild animals', bg:'#DDF2C8', t:'#B8E39A', icon:'leao', words:[
+    ['leao', 'leão', 'lion', 'leao'], ['macaco', 'macaco', 'monkey', 'macaco'], ['elefante', 'elefante', 'elephant', 'elefante'], ['girafa', 'girafa', 'giraffe', 'boing'],
+    ['zebra', 'zebra', 'zebra', 'zebra'], ['urso', 'urso', 'bear', 'urso'], ['cobra', 'cobra', 'snake', 'cobra'], ['coruja', 'coruja', 'owl', 'coruja']]},
+  {pt:'Frutas', en:'Fruits', bg:'#FFE0E3', t:'#FFB8C0', icon:'maçã', words:[
+    ['maçã', 'maçã', 'apple', 'nhac'], ['banana', 'banana', 'banana', 'nhac'], ['uva', 'uva', 'grapes', 'nhac'], ['laranja', 'laranja', 'orange', 'nhac'],
+    ['morango', 'morango', 'strawberry', 'nhac'], ['melancia', 'melancia', 'watermelon', 'nhac'], ['abacaxi', 'abacaxi', 'pineapple', 'nhac'], ['pera', 'pera', 'pear', 'nhac']]},
+  {pt:'Cores', en:'Colors', bg:'#F1E6FF', t:'#D9C2FF', icon:'arco-íris', words:[
+    ['vermelho', 'vermelho', 'red', 'nota0'], ['azul', 'azul', 'blue', 'nota1'], ['amarelo', 'amarelo', 'yellow', 'nota2'], ['verde', 'verde', 'green', 'nota3'],
+    ['laranjaCor', 'laranja', 'orange', 'nota4'], ['roxo', 'roxo', 'purple', 'nota5'], ['rosa', 'rosa', 'pink', 'nota6'], ['preto', 'preto', 'black', 'nota7']]},
+  {pt:'Meu corpo', en:'My body', bg:'#FFE6D6', t:'#FFC9A8', icon:'mão', words:[
+    ['olho', 'olho', 'eye', 'boop'], ['nariz', 'nariz', 'nose', 'boop'], ['boca', 'boca', 'mouth', 'boop'], ['orelha', 'orelha', 'ear', 'boop'],
+    ['mão', 'mão', 'hand', 'boop'], ['pé', 'pé', 'foot', 'boop'], ['cabelo', 'cabelo', 'hair', 'boop'], ['barriga', 'barriga', 'tummy', 'boop']]},
+  {pt:'Transportes', en:'Vehicles', bg:'#DDEFFF', t:'#B3D9FF', icon:'carro', words:[
+    ['carro', 'carro', 'car', 'carro'], ['ônibus', 'ônibus', 'bus', 'buzina'], ['avião', 'avião', 'airplane', 'aviao'], ['barco', 'barco', 'boat', 'barco'],
+    ['trem', 'trem', 'train', 'trem'], ['bicicleta', 'bicicleta', 'bicycle', 'sino'], ['caminhão', 'caminhão', 'truck', 'caminhao'], ['helicóptero', 'helicóptero', 'helicopter', 'heli']]},
+  {pt:'Coisas da casa', en:'At home', bg:'#FFF0C9', t:'#FFDF8F', icon:'cama', words:[
+    ['cama', 'cama', 'bed', 'pop'], ['copo', 'copo', 'cup', 'pop'], ['colher', 'colher', 'spoon', 'plim'], ['sapato', 'sapato', 'shoe', 'pop'],
+    ['cadeira', 'cadeira', 'chair', 'pop'], ['mesa', 'mesa', 'table', 'pop'], ['livro', 'livro', 'book', 'pop'], ['escova', 'escova de dentes', 'toothbrush', 'escova']]},
+  {pt:'Natureza', en:'Nature', bg:'#D8F3F0', t:'#A8E3DC', icon:'sol', words:[
+    ['sol', 'sol', 'sun', 'sol'], ['lua', 'lua', 'moon', 'lua'], ['estrela', 'estrela', 'star', 'estrela'], ['nuvem', 'nuvem', 'cloud', 'vento'],
+    ['chuva', 'chuva', 'rain', 'chuva'], ['árvore', 'árvore', 'tree', 'folhas'], ['flor', 'flor', 'flower', 'plim'], ['arco-íris', 'arco-íris', 'rainbow', 'arco']]}
+];
+const fig = k => `<svg viewBox="0 0 100 100">${ART[k]}</svg>`;
+
+/* ---------- som ---------- */
+let ac = null, master = null, nbuf = null;
+function audio(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC(); master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
+    nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+function sweep(pts, dur, vol, type = 'sine', lp = 8000, vib = null, delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(pts[0][1], t);
+  for (const [tt, fr] of pts.slice(1)) o.frequency.linearRampToValueAtTime(fr, t + tt);
+  if (vib){ const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+  f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, dur * .2));
+  g.gain.setValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(dur, vol, freq, q = .8, delay = 0, type = 'bandpass', sweepTo = null){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = nbuf; f.type = type; f.frequency.setValueAtTime(freq, t); if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur); f.Q.value = q;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.05, dur * .3)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+const SND = {
+  vaca:() => sweep([[0, 170], [.25, 150], [1, 112]], 1.1, .3, 'sawtooth', 520),
+  porco:() => { sweep([[0, 420], [.14, 300]], .16, .22, 'sawtooth', 1300, [40, 60]); sweep([[0, 440], [.14, 310]], .16, .22, 'sawtooth', 1300, [40, 60], .2); },
+  cachorro:() => { sweep([[0, 320], [.12, 170]], .15, .26, 'square', 900); sweep([[0, 320], [.12, 170]], .15, .26, 'square', 900, null, .25); },
+  gato:() => sweep([[0, 520], [.18, 880], [.6, 470]], .7, .32, 'triangle', 2500, [6, 12]),
+  pato:() => { sweep([[0, 620], [.12, 480]], .14, .2, 'sawtooth', 1600); sweep([[0, 600], [.12, 470]], .14, .2, 'sawtooth', 1600, null, .18); },
+  ovelha:() => sweep([[0, 430], [.7, 400]], .8, .2, 'sawtooth', 1700, [7, 30]),
+  leao:() => sweep([[0, 110], [.3, 150], [1, 70]], 1.1, .36, 'sawtooth', 600, [7, 10]),
+  galinha:() => [0, .13, .26].forEach((d, i) => sweep([[0, 820 + i * 60], [.06, 1050 + i * 60]], .09, .14, 'square', 2600, null, d)),
+  cavalo:() => sweep([[0, 950], [.5, 560], [.9, 700]], 1, .18, 'sawtooth', 2400, [11, 70]),
+  macaco:() => [0, .18, .36, .6].forEach((d, i) => sweep([[0, i < 2 ? 380 : 620], [.13, i < 2 ? 640 : 900]], .16, .18, 'triangle', 3000, null, d)),
+  elefante:() => sweep([[0, 320], [.25, 620], [.9, 520]], 1, .22, 'sawtooth', 3200, [6, 18]),
+  boing:() => sweep([[0, 160], [.18, 620], [.4, 330]], .45, .25, 'sine', 8000, [14, 40]),
+  zebra:() => { sweep([[0, 720], [.25, 520]], .3, .15, 'sawtooth', 2200, [12, 50]); sweep([[0, 720], [.25, 520]], .3, .15, 'sawtooth', 2200, [12, 50], .35); },
+  urso:() => sweep([[0, 95], [.4, 125], [.9, 72]], 1, .35, 'sawtooth', 520, [22, 14]),
+  cobra:() => noise(1, .2, 5200, .6, 0, 'highpass'),
+  coruja:() => { sweep([[0, 430], [.12, 390]], .38, .26, 'sine'); sweep([[0, 430], [.12, 380]], .5, .26, 'sine', 8000, null, .5); },
+  nhac:() => { noise(.08, .45, 1700, .9); noise(.08, .4, 1500, .9, .16); sweep([[0, 330], [.3, 560]], .4, .15, 'triangle', 2400, null, .3); },
+  boop:() => sweep([[0, 300 + Math.random() * 200], [.12, 700 + Math.random() * 200]], .18, .22, 'sine'),
+  carro:() => sweep([[0, 70], [.3, 160], [.7, 120]], .8, .22, 'sawtooth', 700),
+  buzina:() => { sweep([[0, 440]], .22, .16, 'square', 1800); sweep([[0, 554]], .22, .12, 'square', 1800); sweep([[0, 440]], .3, .16, 'square', 1800, null, .3); sweep([[0, 554]], .3, .12, 'square', 1800, null, .3); },
+  aviao:() => noise(1.3, .28, 300, 1.2, 0, 'bandpass', 2400),
+  barco:() => { sweep([[0, 150]], .9, .25, 'sawtooth', 600); sweep([[0, 190]], .9, .15, 'sawtooth', 600); },
+  trem:() => { [0, .22, .44, .66].forEach(d => noise(.14, .3, 1200, .7, d)); sweep([[0, 880], [.1, 990]], .55, .14, 'triangle', 5000, [5, 8], .85); sweep([[0, 1100], [.1, 1240]], .55, .1, 'triangle', 5000, [5, 8], .85); },
+  sino:() => { sweep([[0, 2093]], .5, .14, 'sine'); sweep([[0, 2093]], .6, .14, 'sine', 8000, null, .18); },
+  caminhao:() => { sweep([[0, 220]], .5, .2, 'square', 1000); sweep([[0, 277]], .5, .14, 'square', 1000); },
+  heli:() => { for (let i = 0; i < 10; i++) noise(.06, .3, 500, .8, i * .09); },
+  pop:() => { sweep([[0, 500], [.06, 900]], .1, .2, 'sine'); },
+  plim:() => { sweep([[0, 1318.5]], .5, .18, 'triangle'); sweep([[0, 1975.5]], .5, .1, 'triangle', 8000, null, .08); },
+  escova:() => { for (let i = 0; i < 5; i++) noise(.07, .15, 3000 + i * 300, .7, i * .1); },
+  sol:() => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sweep([[0, f]], .5, .16, 'triangle', 8000, null, i * .07)),
+  lua:() => [392, 329.63, 261.63].forEach((f, i) => sweep([[0, f]], .9, .14, 'sine', 8000, null, i * .22)),
+  estrela:() => [1318.5, 1568, 1975.5, 2637].forEach((f, i) => sweep([[0, f]], .3, .1, 'sine', 9000, null, i * .06)),
+  vento:() => noise(1.2, .22, 500, 1.5, 0, 'bandpass', 1200),
+  chuva:() => { noise(1.4, .1, 3500, .5, 0, 'highpass'); for (let i = 0; i < 10; i++) sweep([[0, 1400 + Math.random() * 1200], [.03, 600]], .05, .07, 'sine', 8000, null, Math.random() * 1.3); },
+  folhas:() => noise(.9, .2, 2600, .6, 0, 'bandpass', 4000),
+  arco:() => [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51].forEach((f, i) => sweep([[0, f]], .35, .13, 'triangle', 8000, null, i * .06))
+};
+PENTA.forEach((f, i) => { SND['nota' + i] = () => { sweep([[0, f]], .6, .2, 'triangle'); sweep([[0, f * 2]], .4, .06, 'sine'); }; });
+const sndPage = () => noise(.25, .18, 1800, .8, 0, 'bandpass', 600);
+
+let ptVoice = null, enVoice = null;
+function pickVoice(){
+  try {
+    const v = speechSynthesis.getVoices();
+    ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null;
+    enVoice = v.find(x => /en(-|_)US/i.test(x.lang) && /samantha/i.test(x.name)) || v.find(x => /en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+  } catch (_) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* língua escolhida na tela inicial: 'pt', 'en' ou 'mix' (misturado: alterna a cada rodada) */
+let round = 0;
+function langMode(){ try { const m = localStorage.getItem('cantinho-lang'); return m === 'en' || m === 'mix' ? m : 'pt'; } catch (_) { return 'pt'; } }
+const lang = () => { const m = langMode(); return m === 'mix' ? (round % 2 ? 'en' : 'pt') : m; };
+const T = (pt, en) => lang() === 'en' ? en : pt;
+/* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
+let heard = false, lastUnlock = 0, pendingText = null, pendingLang = 'pt', pendingAt = 0, visible = true;
+function speakNow(text, lg){
+  const ss = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text), en = lg === 'en', v = en ? enVoice : ptVoice;
+  u.lang = en ? 'en-US' : 'pt-BR'; if (v) u.voice = v; u.rate = en ? .88 : .95; u.pitch = 1.2;
+  u.onstart = () => { heard = true; };
+  try { ss.resume(); } catch (_) {}
+  if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
+  else ss.speak(u);
+}
+function say(text){
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lang(); pendingAt = performance.now();
+  try { speakNow(text, pendingLang); } catch (_) {}
+}
+function unlockVoice(){
+  if (heard || !('speechSynthesis' in window)) return;
+  const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
+  if (speechSynthesis.speaking || speechSynthesis.pending) return;
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText, pendingLang); } catch (_) {}
+}
+document.addEventListener('touchend', unlockVoice, true);
+document.addEventListener('pointerup', unlockVoice, true);
+document.addEventListener('click', unlockVoice, true);
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden') visible = false;
+  if (e.data && e.data.type === 'shown') visible = true;
+});
+function sayIn(text, lg){
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lg; pendingAt = performance.now();
+  try { speakNow(text, lg); } catch (_) {}
+}
+
+/* ---------- estante ---------- */
+$('#shelfGrid').innerHTML = THEMES.map((t, i) => `<button class="book" data-t="${i}" style="--t:${t.t}" aria-label="${t.pt}">${fig(t.icon)}</button>`).join('');
+let theme = -1;
+function showShelf(){
+  theme = -1; document.body.classList.add('shelf'); document.body.style.background = '';
+  $('#shelf').hidden = false; $('#page').hidden = true; clearLast();
+}
+function tapGuard(el, fn){                      // toque = soltar sem arrastar (assim deslizar não conta como toque)
+  let id = null, x0 = 0, y0 = 0;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); audio(); id = e.pointerId; x0 = e.clientX; y0 = e.clientY; const b = e.target.closest('button'); if (b) b.classList.add('press'); });
+  el.addEventListener('pointerup', e => {
+    document.querySelectorAll('.press').forEach(b => b.classList.remove('press'));
+    if (e.pointerId !== id) return; id = null;
+    if (Math.hypot(e.clientX - x0, e.clientY - y0) > 24) return;
+    fn(e);
+  });
+  el.addEventListener('pointercancel', () => { id = null; document.querySelectorAll('.press').forEach(b => b.classList.remove('press')); });
+}
+tapGuard($('#shelfGrid'), e => { const b = e.target.closest('[data-t]'); if (b) openTheme(+b.dataset.t, 0); });
+
+/* ---------- página ---------- */
+function openTheme(i, dir){
+  const n = THEMES.length; i = (i + n) % n;
+  const go = () => {
+    theme = i; round++;                           // misturado: cada página numa língua
+    const t = THEMES[i];
+    document.body.classList.remove('shelf'); document.body.style.background = t.bg;
+    $('#shelf').hidden = true; $('#page').hidden = false;
+    $('#cards').style.setProperty('--t2', t.t);
+    $('#cards').innerHTML = t.words.map(([k], j) => `<button class="card" data-w="${j}" aria-label="${t.words[j][1]}">${fig(k)}<span class="word"></span></button>`).join('');
+    clearLast();
+    sayIn(T(t.pt, t.en), lang());
+  };
+  sndPage();
+  const c = $('#cards');
+  if (dir && !$('#page').hidden){
+    c.classList.add(dir > 0 ? 'out-l' : 'out-r');
+    setTimeout(() => { go(); c.classList.add('noanim'); c.classList.remove('out-l', 'out-r'); c.classList.add(dir > 0 ? 'out-r' : 'out-l');
+      void c.offsetWidth; c.classList.remove('noanim', 'out-l', 'out-r'); }, 260);
+  } else go();
+}
+let last = {j:-1, lg:null, at:0}, wordTimer = 0;
+function clearLast(){ last = {j:-1, lg:null, at:0}; }
+function tapWord(j){
+  const t = THEMES[theme], [k, pt, en, snd] = t.words[j], now = performance.now();
+  // segundo toque na mesma figura: a outra língua
+  const lg = last.j === j && now - last.at < 8000 ? (last.lg === 'en' ? 'pt' : 'en') : lang();
+  last = {j, lg, at:now};
+  const card = document.querySelector(`.card[data-w="${j}"]`);
+  card.classList.remove('boing'); void card.offsetWidth; card.classList.add('boing', 'heard');
+  (SND[snd] || SND.pop)();
+  const w = lg === 'en' ? en : pt;
+  setTimeout(() => sayIn(w.charAt(0).toUpperCase() + w.slice(1), lg), snd.startsWith('nota') || snd === 'boop' || snd === 'pop' || snd === 'plim' ? 120 : 650);
+  document.querySelectorAll('.word.show').forEach(x => x.classList.remove('show'));
+  const lab = card.querySelector('.word'); lab.textContent = w; lab.classList.toggle('en', lg === 'en');
+  lab.classList.add('show'); clearTimeout(wordTimer); wordTimer = setTimeout(() => lab.classList.remove('show'), 2200);
+}
+/* tocar numa figura e deslizar para virar a página */
+{
+  const pg = $('#page');
+  let id = null, x0 = 0, y0 = 0, card = null;
+  pg.addEventListener('pointerdown', e => {
+    e.preventDefault(); audio(); if (id !== null) return;
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+    card = e.target.closest('.card'); if (card) card.classList.add('press');
+    const ar = e.target.closest('.arrow'); if (ar){ ar.classList.add('press'); card = ar; }
+  });
+  const end = e => {
+    if (e.pointerId !== id) return; id = null;
+    document.querySelectorAll('.press').forEach(b => b.classList.remove('press'));
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (e.type === 'pointercancel'){ card = null; return; }
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.3){ openTheme(theme + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); card = null; return; }
+    if (Math.hypot(dx, dy) > 24 || !card) { card = null; return; }
+    if (card.id === 'prev') openTheme(theme - 1, -1);
+    else if (card.id === 'next') openTheme(theme + 1, 1);
+    else tapWord(+card.dataset.w);
+    card = null;
+  };
+  pg.addEventListener('pointerup', end);
+  pg.addEventListener('pointercancel', end);
+}
+
+$('#shelfBtn').addEventListener('pointerdown', e => { e.preventDefault(); audio(); sndPage(); showShelf(); });
+$('#home').addEventListener('pointerdown', e => {
+  e.preventDefault(); try { speechSynthesis.cancel(); } catch (_) {}
+  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
+  else location.href = 'index.html';
+});
+addEventListener('message', e => { if (e.data && e.data.type === 'hidden'){ try { speechSynthesis.cancel(); } catch (_) {} } });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('contextmenu', e => e.preventDefault());
+showShelf();
+}
+</script>
+</body>
+</html>

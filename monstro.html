@@ -68,6 +68,22 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 #bubble.show{display:grid}
 #bubble::after{content:"";position:absolute;left:4%;bottom:-6%;width:24%;height:24%;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(120,80,30,.15)}
 #bubble svg{width:66%;height:66%;pointer-events:none}
+#bubble.multi{width:auto;aspect-ratio:auto;border-radius:999px;padding:12px 20px;gap:8px;grid-auto-flow:column}
+#bubble .cnt{width:min(68px,10vmin);height:min(68px,10vmin);display:block;position:relative;transition:opacity .3s ease}
+#bubble .cnt svg{width:100%;height:100%}
+#bubble .cnt.got{opacity:.3}
+/* tocar no corpo do monstrinho */
+#monster [data-part]{cursor:pointer}
+#nose,.wob,.cheek{transform-box:fill-box;transform-origin:50% 50%}
+.wob{animation:wob .5s ease}
+@keyframes wob{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+#belly.wob{animation:wobB .55s ease}
+@keyframes wobB{30%{transform:scale(1.12,.9)}65%{transform:scale(.95,1.06)}}
+#nose.sneeze{animation:sneeze .7s ease}
+@keyframes sneeze{40%{transform:scale(1.35,1.15)}60%{transform:scale(.8)}}
+.cheek{transition:fill .3s ease}
+.cheek.blush{fill:#FF5C93;animation:blush .9s ease}
+@keyframes blush{40%{transform:scale(1.3)}}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 .float{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:25;animation:up 1.3s ease-out forwards}
 @keyframes up{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-150px) scale(1.1);opacity:0}}
@@ -82,7 +98,22 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 <button id="swap" aria-label="Trocar monstrinho"></button>
 
 <style>
-#bArea{position:relative;display:grid;place-items:center}
+#bArea{position:relative;display:grid;place-items:center;align-content:center;gap:3vmin}
+/* liquidificador */
+#blender{height:min(33vh,290px);aspect-ratio:180/250;position:relative;touch-action:none;cursor:pointer}
+#blender svg{width:100%;height:100%;overflow:visible;pointer-events:none}
+#jar,#blendBtn,.jf{transform-box:fill-box;transform-origin:50% 100%}
+#blender.shake #jar{animation:jshake .1s linear infinite}
+@keyframes jshake{25%{transform:translateX(-3px) rotate(-1.5deg)}75%{transform:translateX(3px) rotate(1.5deg)}}
+#blender.no #jar{animation:jno .4s ease}
+@keyframes jno{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#blendBtn{transform-origin:50% 50%}
+#blendBtn.ready{animation:btn .9s ease-in-out infinite}
+@keyframes btn{50%{transform:scale(1.18)}}
+.jf.spin{transform-origin:50% 50%;animation:jspin .35s linear infinite}
+@keyframes jspin{to{transform:rotate(360deg)}}
+.brushing #blender{visibility:hidden}
+@media (orientation:portrait){#bArea{grid-auto-flow:column;grid-template-columns:minmax(0,1fr) auto}#blender{height:min(30vh,300px)}}
 .basket{position:relative;width:min(100%,520px);aspect-ratio:1.35;border-radius:36px 36px 70px 70px;padding:6% 5% 7%;
   background:repeating-linear-gradient(45deg,#D9A066 0 14px,#C98B4E 14px 28px);box-shadow:inset 0 -12px 0 rgba(0,0,0,.12),0 10px 24px rgba(120,80,30,.22);
   display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4%}
@@ -97,7 +128,20 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 </style>
 <section id="bArea"><div class="basket" id="basket">
   <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
-</div></section>
+</div>
+<div id="blender" aria-label="Liquidificador"><svg viewBox="0 0 180 250" stroke="#2B2320" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <defs><clipPath id="jarClip"><path d="M34 48H146L130 168H50Z"/></clipPath></defs>
+  <g id="jar">
+    <path d="M146 72Q172 76 168 108Q164 134 137 136" fill="none" stroke-width="8"/>
+    <path d="M34 48H146L130 168H50Z" fill="#EAF7FF"/>
+    <g clip-path="url(#jarClip)"><rect id="juice" x="20" y="168" width="140" height="0" fill="#FF8A1F" stroke="none"/><g id="jarFruits"></g></g>
+    <path d="M34 48H146L130 168H50Z" fill="none"/><path d="M54 62L61 150" stroke="#fff" stroke-width="6" opacity=".75"/>
+    <rect x="26" y="32" width="128" height="20" rx="8" fill="#8E4FE0"/><rect x="78" y="20" width="24" height="14" rx="5" fill="#8E4FE0"/>
+  </g>
+  <path d="M44 168H136L152 238H28Z" fill="#FF6FB1"/>
+  <g id="blendBtn"><circle cx="90" cy="205" r="21" fill="#FFD21F"/><path d="M82 196L101 205L82 214Z" fill="#fff" stroke="none"/></g>
+</svg></div>
+</section>
 <div id="layer"></div>
 
 <script>
@@ -144,7 +188,22 @@ const EN = {'maçã':['apple', 'an apple'], 'banana':['banana', 'a banana'], 'uv
   'morango':['strawberry', 'a strawberry'], 'melancia':['watermelon', 'watermelon'], 'limão':['lemon', 'a lemon'], 'cenoura':['carrot', 'a carrot'],
   'brócolis':['broccoli', 'broccoli'], 'pão':['bread', 'bread'], 'ovo frito':['fried egg', 'a fried egg'], 'biscoito':['cookie', 'a cookie'],
   'queijo':['cheese', 'cheese'], 'meia':['sock', 'a sock']};
-const wantText = (alt) => T((alt ? 'Eu quero ' : 'Quero ') + want + '!', alt ? 'Can I have ' + EN[want][1] + '?' : 'I want ' + EN[want][1] + '!');
+EN['vitamina'] = ['smoothie', 'a smoothie'];
+const COUNT = {'maçã':['f', 'maçãs', 'apples'], 'banana':['f', 'bananas', 'bananas'], 'uva':['f', 'uvas', 'grapes'], 'laranja':['f', 'laranjas', 'oranges'],
+  'morango':['m', 'morangos', 'strawberries'], 'limão':['m', 'limões', 'lemons'], 'cenoura':['f', 'cenouras', 'carrots'],
+  'ovo frito':['m', 'ovos fritos', 'fried eggs'], 'biscoito':['m', 'biscoitos', 'cookies']};
+const NUM_EN = ['zero', 'one', 'two', 'three'];
+const numPt = (n, g) => n === 1 ? (g === 'f' ? 'uma' : 'um') : n === 2 ? (g === 'f' ? 'duas' : 'dois') : 'três';
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function wantText(alt){
+  if (wantN > 1){
+    const [g, pl, plEn] = COUNT[want], left = wantN - wantGot;
+    if (wantGot === 0) return T(`Quero ${numPt(wantN, g)} ${pl}!`, `I want ${NUM_EN[wantN]} ${plEn}!`);
+    if (left === 1) return T(`Mais ${numPt(1, g)}!`, 'One more!');
+    return T(`Mais ${numPt(left, g)}!`, `${cap(NUM_EN[left])} more!`);
+  }
+  return T((alt ? 'Eu quero ' : 'Quero ') + want + '!', alt ? 'Can I have ' + EN[want][1] + '?' : 'I want ' + EN[want][1] + '!');
+}
 const EDIBLE = NAMES.filter(n => FOODS[n].k !== 'sock');
 const fruitSvg = n => `<svg viewBox="0 0 100 100">${FOODS[n].s}</svg>`;
 
@@ -157,25 +216,26 @@ function furPath(cx, cy, rx, ry, n = 46, amp = .06){
 const MONSTERS = [
   {id:'verde', c:'#3CC7B0', d:'#2BA896', belly:'#8BE3D2', pitch:1.25, vf:1,
    eyes:[[148, 168, 44], [252, 168, 44]],
-   back:`<path d="M118 108Q96 56 126 44Q132 82 152 98Z" fill="#FFD21F"/><path d="M282 108Q304 56 274 44Q268 82 248 98Z" fill="#FFD21F"/>`,
+   horn:'chifre', back:`<path d="M118 108Q96 56 126 44Q132 82 152 98Z" fill="#FFD21F"/><path d="M282 108Q304 56 274 44Q268 82 248 98Z" fill="#FFD21F"/>`,
    spots:[[96, 190, 10], [312, 150, 13], [296, 340, 9], [110, 330, 12]]},
   {id:'rosa', c:'#FF8FC2', d:'#E86AA4', belly:'#FFD3E8', pitch:1.6, vf:1.25,
    eyes:[[200, 148, 58]],
-   back:`<path d="M172 98Q162 52 134 30M228 98Q238 52 266 30" fill="none" stroke-width="6"/><circle cx="134" cy="30" r="15" fill="#FFD21F"/><circle cx="266" cy="30" r="15" fill="#FFD21F"/>`,
+   horn:'antena', back:`<path d="M172 98Q162 52 134 30M228 98Q238 52 266 30" fill="none" stroke-width="6"/><circle cx="134" cy="30" r="15" fill="#FFD21F"/><circle cx="266" cy="30" r="15" fill="#FFD21F"/>`,
    spots:[[96, 196, 9], [308, 196, 11], [300, 332, 10], [104, 326, 9]]},
   {id:'roxo', c:'#9B6BE8', d:'#7C4FD0', belly:'#CDB6F7', pitch:.8, vf:.78, fur:true,
    eyes:[[156, 170, 38], [244, 170, 38]],
-   back:`<path d="M128 110Q84 82 98 36Q112 76 154 96Z" fill="#fff"/><path d="M272 110Q316 82 302 36Q288 76 246 96Z" fill="#fff"/>`,
+   horn:'chifre', back:`<path d="M128 110Q84 82 98 36Q112 76 154 96Z" fill="#fff"/><path d="M272 110Q316 82 302 36Q288 76 246 96Z" fill="#fff"/>`,
    spots:[]},
   {id:'azul', c:'#4FA3F0', d:'#3584D6', belly:'#B4DAFF', pitch:1.05, vf:1.1,
    eyes:[[138, 182, 32], [200, 132, 36], [262, 182, 32]],
-   back:`<path d="M128 112Q116 84 134 74Q146 92 152 102Z" fill="#FF8A1F"/><path d="M272 112Q284 84 266 74Q254 92 248 102Z" fill="#FF8A1F"/>
-     <path d="M62 214Q20 196 26 168Q52 178 70 196Z" fill="#3584D6"/><path d="M338 214Q380 196 374 168Q348 178 330 196Z" fill="#3584D6"/>`,
+   horn:'chifre', back:`<path d="M128 112Q116 84 134 74Q146 92 152 102Z" fill="#FF8A1F"/><path d="M272 112Q284 84 266 74Q254 92 248 102Z" fill="#FF8A1F"/>`,
+   ears:`<path d="M62 214Q20 196 26 168Q52 178 70 196Z" fill="#3584D6"/><path d="M338 214Q380 196 374 168Q348 178 330 196Z" fill="#3584D6"/>`,
    spots:[[92, 226, 8], [320, 140, 10], [300, 338, 11], [108, 332, 9]]}
 ];
 const TEETH_UP = [0, 1, 2, 3, 4, 5].map(i => [143.5 + 23 * i, 250]);
 const TEETH_LO = [0, 1, 2, 3, 4, 5].map(i => [152.5 + 19 * i, 298]);
-const MOUTH = `<g id="mouth">
+const MOUTH = `<g id="mouth" data-part="boca">
+  <ellipse cx="200" cy="270" rx="80" ry="32" fill="transparent" stroke="none"/>
   <ellipse id="hole" cx="200" cy="262" rx="74" ry="8" fill="#7A1F3D"/>
   <ellipse id="tongue" cx="200" cy="270" rx="38" ry="4" fill="#FF6F91" stroke="none"/>
   <path id="teeth" d="M168 256h16v14h-16zM216 256h16v14h-16z" fill="#fff" stroke-width="3"/>
@@ -190,22 +250,23 @@ const MOUTH = `<g id="mouth">
   </g>
 </g>`;
 function monsterSVG(m){
-  const body = m.fur ? `<path d="${furPath(200, 245, 152, 162)}" fill="${m.c}"/>` : `<ellipse cx="200" cy="245" rx="152" ry="162" fill="${m.c}"/>`;
-  const arm = (cx, rot) => m.fur ? `<path d="${furPath(cx, 262, 30, 52, 22, .14)}" transform="rotate(${rot} ${cx} 262)" fill="${m.c}"/>`
-                                 : `<ellipse cx="${cx}" cy="262" rx="30" ry="52" transform="rotate(${rot} ${cx} 262)" fill="${m.c}"/>`;
+  const body = m.fur ? `<path data-part="corpo" d="${furPath(200, 245, 152, 162)}" fill="${m.c}"/>` : `<ellipse data-part="corpo" cx="200" cy="245" rx="152" ry="162" fill="${m.c}"/>`;
+  const arm = (cx, rot) => m.fur ? `<path data-part="braco" d="${furPath(cx, 262, 30, 52, 22, .14)}" transform="rotate(${rot} ${cx} 262)" fill="${m.c}"/>`
+                                 : `<ellipse data-part="braco" cx="${cx}" cy="262" rx="30" ry="52" transform="rotate(${rot} ${cx} 262)" fill="${m.c}"/>`;
   const happy = m.eyes.map(([x, y, r]) => `M${r1(x - r * .68)} ${y + 8}Q${x} ${r1(y - r * .82)} ${r1(x + r * .68)} ${y + 8}`).join('');
   const sour = m.eyes.map(([x, y, r]) => x < 190 ? `M${r1(x - r * .6)} ${r1(y - r * .45)}L${r1(x + r * .5)} ${y}L${r1(x - r * .6)} ${r1(y + r * .45)}`
                                        : x > 210 ? `M${r1(x + r * .6)} ${r1(y - r * .45)}L${r1(x - r * .5)} ${y}L${r1(x + r * .6)} ${r1(y + r * .45)}`
                                        : `M${r1(x - r * .7)} ${y + 4}L${r1(x - r * .35)} ${y - 8}L${x} ${y + 4}L${r1(x + r * .35)} ${y - 8}L${r1(x + r * .7)} ${y + 4}`).join('');
-  return `<ellipse cx="148" cy="402" rx="44" ry="20" fill="${m.d}"/><ellipse cx="252" cy="402" rx="44" ry="20" fill="${m.d}"/>
+  return `<g data-part="pe"><ellipse cx="148" cy="402" rx="44" ry="20" fill="${m.d}"/><ellipse cx="252" cy="402" rx="44" ry="20" fill="${m.d}"/></g>
     <g id="armL">${arm(52, 28)}</g><g id="armR">${arm(348, -28)}</g>
-    <g id="body">${m.back}${body}
-      <g id="belly"><ellipse cx="200" cy="318" rx="92" ry="74" fill="${m.belly}" stroke="none"/></g>
+    <g id="body"><g data-part="${m.horn}" id="horns">${m.back}</g>${m.ears ? `<g data-part="orelha" id="ears">${m.ears}</g>` : ''}${body}
+      <g id="belly" data-part="barriga"><ellipse cx="200" cy="318" rx="92" ry="74" fill="${m.belly}" stroke="none"/></g>
       ${m.spots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${m.d}" stroke="none"/>`).join('')}
-      ${m.eyes.map(([x, y, r]) => `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle class="pup" cx="${x}" cy="${y + 4}" r="${r1(r * .43)}" fill="#2B2320" stroke="none"/><circle class="gl" cx="${r1(x + r * .16)}" cy="${y - 4}" r="${r1(r * .14)}" fill="#fff" stroke="none"/></g>`).join('')}
+      ${m.eyes.map(([x, y, r]) => `<g class="eye" data-part="olho"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle class="pup" cx="${x}" cy="${y + 4}" r="${r1(r * .43)}" fill="#2B2320" stroke="none"/><circle class="gl" cx="${r1(x + r * .16)}" cy="${y - 4}" r="${r1(r * .14)}" fill="#fff" stroke="none"/></g>`).join('')}
       <path class="happyEye" d="${happy}" fill="none" stroke-width="9"/>
       <path class="sourEye" d="${sour}" fill="none" stroke-width="9"/>
-      <circle cx="104" cy="236" r="20" fill="#FFA7C4" stroke="none"/><circle cx="296" cy="236" r="20" fill="#FFA7C4" stroke="none"/>
+      <circle class="cheek" data-part="bochecha" cx="104" cy="236" r="20" fill="#FFA7C4" stroke="none"/><circle class="cheek" data-part="bochecha" cx="296" cy="236" r="20" fill="#FFA7C4" stroke="none"/>
+      <g id="nose" data-part="nariz"><ellipse cx="200" cy="222" rx="14" ry="10" fill="${m.d}" stroke-width="4"/><ellipse cx="195" cy="218" rx="4.5" ry="2.8" fill="#fff" opacity=".6" stroke="none"/></g>
       ${MOUTH}
     </g>`;
 }
@@ -299,6 +360,11 @@ function say(text){
   pendingText = text; pendingLang = lang(); pendingAt = performance.now();
   try { speakNow(text, pendingLang); } catch (_) {}
 }
+function sayIn(text, lg){
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lg; pendingAt = performance.now();
+  try { speakNow(text, lg); } catch (_) {}
+}
 function unlockVoice(){
   if (heard || !('speechSynthesis' in window)) return;
   const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
@@ -328,6 +394,7 @@ function setMouth(o){
   grin.style.visibility = grinning ? 'visible' : 'hidden';
 }
 function setBelly(){ belly.style.transform = `scale(${1 + (eaten % 6) * .045})`; }
+const bellyFull = () => { belly.style.transform = `scale(${1 + 6 * .045})`; };
 function toScreen(x, y){
   const m = svg.getScreenCTM(); if (!m) return {x:0, y:0, k:1};
   return {x:m.a * x + m.c * y + m.e, y:m.b * x + m.d * y + m.f, k:m.a};
@@ -381,10 +448,10 @@ $('#swap').addEventListener('pointerdown', e => {
 /* ---------- cesta ---------- */
 const layer = $('#layer'), slots = [...document.querySelectorAll('.slot')];
 const items = [];             // {el, name, slot}
-let want = null, sinceWant = 0, lastAsk = 0, lastAct = performance.now();
+let want = null, wantN = 1, wantGot = 0, sinceWant = 0, lastAsk = 0, lastAct = performance.now();
 function slotBox(i){ const r = slots[i].getBoundingClientRect(); const s = Math.min(r.width, r.height) * .92; return {x:r.left + r.width / 2, y:r.top + r.height / 2, s}; }
 function place(it, x, y, s, scale = 1){ it.x = x; it.y = y; it.el.style.width = it.el.style.height = s + 'px'; it.el.style.transform = `translate(${r1(x - s / 2)}px,${r1(y - s / 2)}px) scale(${scale})`; it.s = s; }
-function home(it){ const b = slotBox(it.slot); place(it, b.x, b.y, b.s); }
+function home(it){ if (it.slot < 0){ const c = cupHome(); place(it, c.x, c.y, c.s); return; } const b = slotBox(it.slot); place(it, b.x, b.y, b.s); }
 function addFruit(slot, name, from){
   const el = document.createElement('div'); el.className = 'fruit'; el.innerHTML = fruitSvg(name); el.setAttribute('aria-label', name);
   const it = {el, name, slot}; items.push(it); layer.appendChild(el);
@@ -399,20 +466,58 @@ function randomName(){
   const pool = EDIBLE.filter(n => !here.includes(n));
   return (pool.length ? pool : EDIBLE)[Math.floor(Math.random() * (pool.length || EDIBLE.length))];
 }
+function ensureWant(){                            // a comida pedida sempre está na cesta, na quantidade pedida
+  if (!want) return;
+  let need = wantN - wantGot - items.filter(i => i.name === want).length;
+  const dragging = [...drags.values()];
+  while (need > 0){
+    const free = [0, 1, 2, 3, 4, 5].find(i => !items.some(it => it.slot === i));
+    if (free !== undefined){ addFruit(free, want); need--; continue; }
+    const victim = items.find(it => it.slot >= 0 && it.name !== want && !dragging.includes(it));
+    if (!victim) break;
+    items.splice(items.indexOf(victim), 1); victim.el.style.opacity = '0'; setTimeout(() => victim.el.remove(), 260);
+    addFruit(victim.slot, want); need--;
+  }
+}
 function fill(){
-  const free = [0, 1, 2, 3, 4, 5].filter(i => !items.some(it => it.slot === i));
-  if (want && free.length && !items.some(it => it.name === want)) addFruit(free.shift(), want);   // a comida pedida sempre está na cesta
-  for (const i of free) addFruit(i, randomName());
+  ensureWant();
+  for (const i of [0, 1, 2, 3, 4, 5].filter(i => !items.some(it => it.slot === i))) addFruit(i, randomName());
 }
 
 /* ---------- pedidos: "Quero uva!" ---------- */
 function askFruit(){
   if (want || busy) return;
-  const options = items.map(i => i.name).filter(n => FOODS[n].k !== 'sock'); if (!options.length) return;
+  const options = items.map(i => i.name).filter(n => FOODS[n] && FOODS[n].k !== 'sock'); if (!options.length) return;
   want = options[Math.floor(Math.random() * options.length)];
-  const b = $('#bubble'); b.innerHTML = fruitSvg(want);
+  wantN = 1; wantGot = 0;
+  if (eaten >= 2 && COUNT[want] && Math.random() < .45) wantN = Math.random() < .65 ? 2 : 3;     // "Quero duas uvas!"
+  ensureWant(); renderBubble();
   remind();
 }
+function renderBubble(){
+  const b = $('#bubble');
+  if (wantN > 1){ b.classList.add('multi'); b.innerHTML = Array.from({length:wantN}, (_, i) => `<span class="cnt${i < wantGot ? ' got' : ''}">${fruitSvg(want)}</span>`).join(''); }
+  else { b.classList.remove('multi'); b.innerHTML = fruitSvg(want); }
+}
+async function gotWanted(k){
+  wantGot = Math.min(wantN, wantGot + k);
+  if (wantGot >= wantN){
+    const n = wantN, w = want;
+    want = null; wantN = 1; wantGot = 0; sinceWant = 0;
+    if (n > 1){ const [g, pl, plEn] = COUNT[w]; renderBubbleDone(n, w); say(T(`${cap(numPt(n, g))} ${pl}! Obrigado!`, `${cap(NUM_EN[n])} ${plEn}! Thank you!`)); }
+    else say(T('Ehh! Obrigado!', 'Yay! Thank you!'));
+    mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 6 + n * 2);
+    await wait(1400); mood(null); $('#bubble').classList.remove('show');
+  } else {
+    const [g] = COUNT[want];
+    renderBubble();
+    mood('happy'); wave(); sndYum(); floaty(HEART, 3);
+    say(T(cap(numPt(wantGot, g)) + '!', cap(NUM_EN[wantGot]) + '!'));
+    await wait(1100); mood(null);
+    setTimeout(() => { if (want && !busy) remind(); }, 700);
+  }
+}
+function renderBubbleDone(n, w){ $('#bubble').innerHTML = Array.from({length:n}, () => `<span class="cnt got">${fruitSvg(w)}</span>`).join(''); }
 function remind(text){
   const b = $('#bubble'); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
   say(text || wantText()); lastAsk = performance.now();
@@ -434,7 +539,7 @@ function grab(e, it){
   if (busy || [...drags.values()].includes(it)) return;
   drags.set(e.pointerId, it); it.el.classList.add('drag');
   try { it.el.setPointerCapture(e.pointerId); } catch (_) {}
-  sndPick(); say(T(it.name, EN[it.name][0])); lastAct = performance.now();
+  sndPick(); say(it.name === 'vitamina' ? T('Vitamina!', 'Smoothie!') : T(it.name, EN[it.name][0])); lastAct = performance.now();
   move(e);
 }
 function move(e){
@@ -450,7 +555,8 @@ function drop(e){
   const it = drags.get(e.pointerId); if (!it) return;
   drags.delete(e.pointerId); it.el.classList.remove('drag');
   const m = mouthPt(), d = Math.hypot(it.x - m.x, it.y - m.y), R = 74 * m.k;
-  if (!busy && d < R * 2.1) eat(it);
+  if (!busy && d < R * 2.1){ if (it.name === 'vitamina') drink(it); else eat(it); }
+  else if (it.name !== 'vitamina' && overBlender(it.x, it.y)) toBlender(it);
   else { home(it); if (!busy) setMouth(0); look(null); }
 }
 layer.addEventListener('pointerup', drop);
@@ -484,28 +590,25 @@ async function eat(it){
     busy = false; return;
   }
   await chew();
-  eaten++; sinceWant++;
-  belly.style.transform = `scale(${1 + Math.min(eaten, 6) * .045})`;
-  const isWanted = want && it.name === want;
+  const before = eaten; eaten++; sinceWant++;
+  if (Math.floor(eaten / 6) > Math.floor(before / 6)) bellyFull(); else setBelly();
+  const hit = want && it.name === want;
   if (food.k === 'sour'){                           // careta de azedo!
     mood('sour'); setMouth(0); sndSour(); await wait(1100); mood(null); sndGiggle(); await wait(500);
-    if (isWanted){                                 // pediu limão e ganhou: careta, mas também festa
-      mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say(T('Ehh! Obrigado!', 'Yay! Thank you!'));
-      want = null; sinceWant = 0; $('#bubble').classList.remove('show');
-      await wait(1300); mood(null);
-    }
-  } else if (isWanted){
-    mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say(T('Ehh! Obrigado!', 'Yay! Thank you!'));
-    want = null; sinceWant = 0; $('#bubble').classList.remove('show');
-    await wait(1300); mood(null);
-  } else if (food.k === 'treat'){                   // biscoito: festa!
+  }
+  if (hit) await gotWanted(1);                      // pediu e ganhou (também conta: "um, dois...")
+  else if (food.k === 'sour'){ /* já fez a careta */ }
+  else if (food.k === 'treat'){                     // biscoito: festa!
     mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 6); await wait(1200); mood(null);
   } else {
     mood('happy'); wave(); sndYum(); floaty(HEART, 4); await wait(1000); mood(null);
-    if (want){ await wait(200); remind(T('Hmm! Mas eu quero ' + want + '!', 'Yummy! But I want ' + EN[want][1] + '!')); }
+    if (want){ await wait(200); remind(wantN > 1 ? undefined : T('Hmm! Mas eu quero ' + want + '!', 'Yummy! But I want ' + EN[want][1] + '!')); }
     else if (Math.random() < .5) say(T('Hmm, que delícia!', 'Yummy!'));
   }
-  if (eaten % 6 === 0){                            // barriga cheia: arroto! depois, escovar os dentes
+  await afterFood(before);
+}
+async function afterFood(before){
+  if (Math.floor(eaten / 6) > Math.floor(before / 6)){   // barriga cheia: arroto! depois, escovar os dentes
     await wait(200); await anim(0, .55, 150, setMouth); sndBurp(); await wait(700); await anim(.55, 0, 150, setMouth);
     mood('happy'); sndGiggle(); await wait(900); mood(null);
     belly.style.transform = 'scale(1)';
@@ -515,6 +618,139 @@ async function eat(it){
   busy = false;
   lastAct = performance.now();
   setTimeout(() => { fill(); if (!want && sinceWant >= 1 && Math.random() < .85) setTimeout(askFruit, 700); }, 300);
+}
+
+/* ---------- tocar no corpo do monstrinho ---------- */
+const PARTS = {olho:['Olho!', 'Eye!'], nariz:['Nariz!', 'Nose!'], boca:['Boca!', 'Mouth!'], barriga:['Barriga!', 'Tummy!'], braco:['Braço!', 'Arm!'],
+  pe:['Pé!', 'Foot!'], chifre:['Chifre!', 'Horn!'], antena:['Antena!', 'Antenna!'], bochecha:['Bochecha!', 'Cheek!'], orelha:['Orelha!', 'Ear!']};
+const sndBoop = () => sweep([[0, 420 * M.vf], [.1, 760 * M.vf]], .16, .2);
+const sndThump = () => sweep([[0, 140], [.15, 55]], .2, .45, 'sine', 600);
+const sndBoing = () => sweep([[0, 180], [.16, 640], [.42, 320]], .45, .22, 'sine', 8000, [14, 40]);
+const sndAah = () => sweep([[0, 260 * M.vf], [.6, 300 * M.vf]], .7, .22, 'sawtooth', 1300, [5, 8]);
+function wob(el){ if (!el) return; el.classList.remove('wob'); void el.getBoundingClientRect(); el.classList.add('wob'); }
+async function sneeze(){
+  const n = $('#nose'); n.classList.remove('sneeze'); void n.getBoundingClientRect(); n.classList.add('sneeze');
+  noise(.45, .12, 900, 1.2, 0, 'bandpass');                       // "ah... ah..."
+  await anim(open, .45, 380, setMouth);
+  noise(.22, .5, 2600, .7); sweep([[0, 700], [.15, 300]], .2, .2, 'square', 2000);   // "tchim!"
+  jump(); await anim(.45, 0, 220, setMouth);
+}
+async function ahh(){ sndAah(); await anim(open, .85, 180, setMouth); await wait(480); await anim(.85, 0, 200, setMouth); }
+function react(p, el){
+  if (p === 'olho'){ eyes.forEach(e => { e.g.classList.remove('blink'); void e.g.getBoundingClientRect(); e.g.classList.add('blink'); }); sndBoop(); }
+  else if (p === 'nariz') sneeze();
+  else if (p === 'boca') ahh();
+  else if (p === 'barriga'){ mood('happy', 900); sndGiggle(); wob(belly); }
+  else if (p === 'braco') { wave(); sndBoop(); }
+  else if (p === 'pe'){ jump(); sndThump(); }
+  else if (p === 'chifre' || p === 'antena' || p === 'orelha'){ wob(el); sndBoing(); }
+  else if (p === 'bochecha'){ svg.querySelectorAll('.cheek').forEach(c => { c.classList.remove('blush'); void c.getBoundingClientRect(); c.classList.add('blush'); });
+    setTimeout(() => svg.querySelectorAll('.cheek').forEach(c => c.classList.remove('blush')), 1300); mood('happy', 1200); sndGiggle(); }
+  else { mood('happy', 900); sndGiggle(); }                       // cócegas!
+}
+let lastPart = {p:null, lg:null, at:0};
+svg.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (busy || drags.size || brush || grinning) return;
+  lastAct = performance.now();
+  const el = e.target.closest('[data-part]'), p = el ? el.dataset.part : 'corpo';
+  look(e.clientX, e.clientY); setTimeout(() => look(null), 900);
+  react(p, el);
+  if (!PARTS[p]) return;
+  const now = performance.now();
+  const lg = lastPart.p === p && now - lastPart.at < 8000 ? (lastPart.lg === 'en' ? 'pt' : 'en') : lang();   // segundo toque: a outra língua
+  lastPart = {p, lg, at:now};
+  setTimeout(() => sayIn(PARTS[p][lg === 'en' ? 1 : 0], lg), p === 'nariz' ? 750 : 250);
+});
+
+/* ---------- vitamina no liquidificador ---------- */
+const FCOLOR = {'maçã':'#E8333A', banana:'#FFD21F', uva:'#8E4FE0', laranja:'#FF8A1F', morango:'#E8333A', melancia:'#FF5A6A', 'limão':'#B5E33A', cenoura:'#FF8A1F',
+  'brócolis':'#2DB84B', 'pão':'#E9A85A', 'ovo frito':'#FFC21F', biscoito:'#D9A066', queijo:'#FFD21F'};
+const blender = $('#blender'), jarFruits = $('#jarFruits'), juice = $('#juice'), blendBtn = $('#blendBtn');
+let jar = [], blending = false, cup = null, promptTimer = 0;
+const sndPlop = () => sweep([[0, 320], [.12, 120]], .16, .28, 'sine');
+const sndBlend = () => { sweep([[0, 90], [.3, 150], [1.4, 160], [1.6, 90]], 1.65, .16, 'sawtooth', 900, [30, 8]); noise(1.6, .1, 1400, .6); };
+const sndSlurp = () => { for (let i = 0; i < 7; i++) noise(.14, .18, 700 + i * 90, 2.5, i * .17, 'bandpass'); };
+function overBlender(x, y){
+  const r = $('#jar').getBoundingClientRect(), pad = r.width * .3;
+  return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad * .4;
+}
+function jarNo(){ blender.classList.remove('no'); void blender.offsetWidth; blender.classList.add('no'); }
+function drawJar(){
+  jarFruits.innerHTML = jar.map((n, i) => `<g transform="translate(${[48, 90, 68][i]} ${[110, 106, 66][i]}) scale(.44)"><g class="jf">${FOODS[n].s}</g></g>`).join('');
+}
+function toBlender(it){
+  const k = FOODS[it.name].k;
+  if (blending || cup || jar.length >= 3 || k === 'sock'){
+    jarNo(); home(it); setMouth(0); look(null);
+    if (k === 'sock') say(T('Eca! Meia não!', 'Yuck! Not a sock!'));
+    return;
+  }
+  items.splice(items.indexOf(it), 1);
+  const r = $('#jar').getBoundingClientRect();
+  it.el.classList.add('eat'); place(it, r.left + r.width / 2, r.top + r.height * .55, it.s, .3); it.el.style.opacity = '0'; setTimeout(() => it.el.remove(), 300);
+  jar.push(it.name); drawJar(); sndPlop();
+  blendBtn.classList.add('ready'); setMouth(0); look(null); lastAct = performance.now();
+  clearTimeout(promptTimer); promptTimer = setTimeout(() => { if (jar.length && !blending && !busy) say(T('Aperta o botão!', 'Press the button!')); }, 2600);
+  setTimeout(() => { if (!busy) fill(); }, 350);
+}
+function mixColor(list){
+  let r = 0, g = 0, b = 0;
+  for (const n of list){ const c = FCOLOR[n] || '#FFB0C8'; r += parseInt(c.slice(1, 3), 16); g += parseInt(c.slice(3, 5), 16); b += parseInt(c.slice(5, 7), 16); }
+  const k = list.length, w = .22, f = v => Math.round(v / k * (1 - w) + 255 * w).toString(16).padStart(2, '0');
+  return '#' + f(r) + f(g) + f(b);
+}
+function joinList(arr, and){ return arr.length < 2 ? arr[0] : arr.slice(0, -1).join(', ') + ' ' + and + ' ' + arr[arr.length - 1]; }
+function smoothieName(list){
+  const u = [...new Set(list)];
+  return T('Vitamina de ' + joinList(u, 'e') + '!', cap(joinList(u.map(n => EN[n][0]), 'and')) + ' smoothie!');
+}
+const liqPath = L => { const top = r1(90 - 56 * L), xl = r1(32 - 3 * L), xr = r1(68 + 3 * L); return L <= .01 ? '' : `M${xl} ${top}H${xr}L68 90H32Z`; };
+function cupHome(){ const r = blender.getBoundingClientRect(), s = r.width * .8; return {x:r.left + r.width / 2, y:r.top + r.height * .6, s}; }
+function makeCup(color, list){
+  const el = document.createElement('div'); el.className = 'fruit cup'; el.setAttribute('aria-label', 'vitamina');
+  el.innerHTML = `<svg viewBox="0 0 100 100"><path d="M26 24H74L68 92H32Z" fill="#fff" ${S}/><path class="liq" d="${liqPath(1)}" fill="${color}"/>
+    <path d="M58 70L76 2" stroke="#E8333A" stroke-width="6" stroke-linecap="round"/><path d="M26 24H74L68 92H32Z" fill="none" ${S}/>
+    <path d="M34 32L38 82" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><circle cx="62" cy="24" r="7" fill="${color}" ${S}/></svg>`;
+  const it = {el, name:'vitamina', slot:-1, list}; items.push(it); layer.appendChild(el); cup = it;
+  const c = cupHome(); place(it, c.x, c.y - c.s * .3, c.s, .2); void el.getBoundingClientRect(); place(it, c.x, c.y, c.s, 1);
+  el.addEventListener('pointerdown', e => grab(e, it));
+}
+blender.addEventListener('pointerdown', async e => {
+  e.preventDefault(); audio();
+  if (blending || cup || busy || drags.size) return;
+  if (!jar.length){ jarNo(); sndBoop(); return; }
+  blending = true; clearTimeout(promptTimer); blendBtn.classList.remove('ready'); lastAct = performance.now();
+  const color = mixColor(jar);
+  blender.classList.add('shake'); sndBlend(); juice.setAttribute('fill', color);
+  document.querySelectorAll('.jf').forEach(g => g.classList.add('spin'));
+  await anim(0, 1, 1500, k => { juice.setAttribute('y', r1(168 - 112 * k)); juice.setAttribute('height', r1(112 * k)); jarFruits.style.opacity = String(1 - k); });
+  blender.classList.remove('shake'); jarFruits.innerHTML = ''; jarFruits.style.opacity = '1';
+  const list = jar.slice(); jar = [];
+  await wait(150);
+  makeCup(color, list); sndYay(); say(smoothieName(list));
+  anim(1, 0, 500, k => { juice.setAttribute('y', r1(168 - 112 * k)); juice.setAttribute('height', r1(112 * k)); });
+  blending = false;
+});
+async function drink(it){
+  busy = true;
+  items.splice(items.indexOf(it), 1);
+  const m = mouthPt();
+  place(it, m.x - it.s * .24, m.y + it.s * .48, it.s, 1);     // canudinho na boca
+  look(null);
+  await anim(open, .2, 150, setMouth);
+  sndSlurp();
+  const liq = it.el.querySelector('.liq');
+  await anim(1, 0, 1300, L => liq.setAttribute('d', liqPath(L)));
+  it.el.style.opacity = '0'; setTimeout(() => it.el.remove(), 300); cup = null;
+  await anim(.2, 0, 150, setMouth);
+  const list = it.list, before = eaten; eaten += list.length; sinceWant++;
+  if (Math.floor(eaten / 6) > Math.floor(before / 6)) bellyFull(); else setBelly();
+  if (list.includes('limão')){ mood('sour'); sndSour(); await wait(1000); mood(null); sndGiggle(); await wait(400); }
+  const hits = want ? list.filter(n => n === want).length : 0;
+  if (hits) await gotWanted(hits);
+  else { mood('happy'); jump(); wave(); sndYum(); floaty(HEART, 6); say(T('Hmm! Que vitamina gostosa!', 'Yummy smoothie!')); await wait(1300); mood(null); }
+  await afterFood(before);
 }
 
 /* ---------- escovar os dentes ---------- */
