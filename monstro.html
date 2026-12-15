@@ -267,13 +267,33 @@ const sndDing = () => sweep([[0, 1567.98], [.05, 2093]], .22, .14, 'triangle');
 let ptVoice = null;
 function pickVoice(){ try { ptVoice = speechSynthesis.getVoices().find(v => /pt(-|_)BR/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^pt/i.test(v.lang)) || null; } catch (_) {} }
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
+let heard = false, lastUnlock = 0, pendingText = null, pendingAt = 0, visible = true;
+function speakNow(text){
+  const ss = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = Math.min(2, M.pitch);
+  u.onstart = () => { heard = true; };
+  try { ss.resume(); } catch (_) {}
+  if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
+  else ss.speak(u);
+}
 function say(text){
+  if (!('speechSynthesis' in window) || !visible) return;
+  pendingText = text; pendingAt = performance.now();
+  try { speakNow(text); } catch (_) {}
+}
+function unlockVoice(){
+  if (heard || !('speechSynthesis' in window)) return;
+  const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
+  if (speechSynthesis.speaking || speechSynthesis.pending) return;
   try {
-    if (!('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = Math.min(2, M.pitch);
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (pendingText && performance.now() - pendingAt < 3000) speakNow(pendingText);
+    else { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.onstart = () => { heard = true; }; speechSynthesis.speak(u); }
   } catch (_) {}
 }
+document.addEventListener('touchend', unlockVoice, true);
+document.addEventListener('pointerup', unlockVoice, true);
+document.addEventListener('click', unlockVoice, true);
 
 /* ---------- o monstrinho ---------- */
 let open = 0, busy = false, grinning = false, eaten = 0;
@@ -343,7 +363,7 @@ $('#swap').addEventListener('pointerdown', e => {
 /* ---------- cesta ---------- */
 const layer = $('#layer'), slots = [...document.querySelectorAll('.slot')];
 const items = [];             // {el, name, slot}
-let want = null, sinceWant = 0;
+let want = null, sinceWant = 0, lastAsk = 0, lastAct = performance.now();
 function slotBox(i){ const r = slots[i].getBoundingClientRect(); const s = Math.min(r.width, r.height) * .92; return {x:r.left + r.width / 2, y:r.top + r.height / 2, s}; }
 function place(it, x, y, s, scale = 1){ it.x = x; it.y = y; it.el.style.width = it.el.style.height = s + 'px'; it.el.style.transform = `translate(${r1(x - s / 2)}px,${r1(y - s / 2)}px) scale(${scale})`; it.s = s; }
 function home(it){ const b = slotBox(it.slot); place(it, b.x, b.y, b.s); }
@@ -372,10 +392,22 @@ function askFruit(){
   if (want || busy) return;
   const options = items.map(i => i.name).filter(n => FOODS[n].k !== 'sock'); if (!options.length) return;
   want = options[Math.floor(Math.random() * options.length)];
-  const b = $('#bubble'); b.innerHTML = fruitSvg(want); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
-  say('Quero ' + want + '!');
+  const b = $('#bubble'); b.innerHTML = fruitSvg(want);
+  remind();
 }
-$('#bubble').addEventListener('pointerdown', e => { e.preventDefault(); if (want) say('Quero ' + want + '!'); });
+function remind(text){
+  const b = $('#bubble'); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  say(text || 'Quero ' + want + '!'); lastAsk = performance.now();
+  if (!busy) wave();
+}
+setInterval(() => {                                // lembra o pedido de tempos em tempos
+  if (brush && visible && !document.hidden && !brush.off && performance.now() - lastAct > 7000){ lastAct = performance.now(); say('Escova os meus dentes!'); wave(); return; }
+  if (!visible || document.hidden || busy || drags.size || brush) return;
+  const now = performance.now();
+  if (want && now - lastAsk > 8000 && now - lastAct > 3000) remind(Math.random() < .5 ? 'Quero ' + want + '!' : 'Eu quero ' + want + '!');
+  else if (!want && now - lastAct > 6000 && now - lastAsk > 6000) askFruit();
+}, 1000);
+$('#bubble').addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (want) remind(); });
 
 /* ---------- arrastar e comer ---------- */
 const drags = new Map();
@@ -384,7 +416,7 @@ function grab(e, it){
   if (busy || [...drags.values()].includes(it)) return;
   drags.set(e.pointerId, it); it.el.classList.add('drag');
   try { it.el.setPointerCapture(e.pointerId); } catch (_) {}
-  sndPick(); say(it.name);
+  sndPick(); say(it.name); lastAct = performance.now();
   move(e);
 }
 function move(e){
@@ -452,6 +484,7 @@ async function eat(it){
     mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 6); await wait(1200); mood(null);
   } else {
     mood('happy'); wave(); sndYum(); floaty(HEART, 4); await wait(1000); mood(null);
+    if (want){ await wait(200); remind('Hmm! Mas eu quero ' + want + '!'); }
   }
   if (eaten % 6 === 0){                            // barriga cheia: arroto! depois, escovar os dentes
     await wait(200); await anim(0, .55, 150, setMouth); sndBurp(); await wait(700); await anim(.55, 0, 150, setMouth);
@@ -460,7 +493,8 @@ async function eat(it){
     await brushTeeth();
   }
   busy = false;
-  setTimeout(() => { fill(); if (!want && sinceWant >= 2 && Math.random() < .75) setTimeout(askFruit, 600); }, 300);
+  lastAct = performance.now();
+  setTimeout(() => { fill(); if (!want && sinceWant >= 1 && Math.random() < .85) setTimeout(askFruit, 700); }, 300);
 }
 
 /* ---------- escovar os dentes ---------- */
@@ -469,14 +503,14 @@ let brush = null;
 function brushTeeth(){
   return new Promise(res => {
     document.body.classList.add('brushing');
-    const spots = [...TEETH_UP, ...TEETH_LO].sort(() => Math.random() - .5).slice(0, 9);
+    const spots = [...TEETH_UP, ...TEETH_LO];
     $('#dirt').innerHTML = spots.map(([x, y], i) => {
       const r = 6 + Math.random() * 3, jx = (Math.random() - .5) * 6, jy = (Math.random() - .5) * 8;
       return `<circle class="dirt" cx="${r1(x + jx)}" cy="${r1(y + jy)}" r="${r1(r)}" fill="${DIRT_COLORS[i % DIRT_COLORS.length]}" stroke="none"/>`;
     }).join('');
     $('#foam').innerHTML = '';
     grinning = true; setMouth(0);
-    say('Escova os meus dentes?');
+    say('Escova os meus dentes?'); lastAct = performance.now();
     const el = document.createElement('div'); el.className = 'brush';
     el.innerHTML = `<svg viewBox="0 0 220 90">
       <rect x="70" y="38" width="146" height="18" rx="9" fill="#FF6FB1" ${S}/><circle cx="198" cy="47" r="4" fill="#fff"/>
@@ -508,7 +542,7 @@ function brushUp(e){ const b = brush; if (!b || !b.off || b.off.id !== e.pointer
 function toSvg(x, y){ const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = grin.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : p; }
 function brushMove(e){
   const b = brush; if (!b || !b.off || b.off.id !== e.pointerId) return;
-  b.x = e.clientX - b.off.dx; b.y = e.clientY - b.off.dy; posBrush(1.05);
+  b.x = e.clientX - b.off.dx; b.y = e.clientY - b.off.dy; posBrush(1.05); lastAct = performance.now();
   const tx = b.x + b.w * 44 / 220, ty = b.y + b.h * 28 / 90;     // ponta das cerdas
   look(tx, ty);
   const p = toSvg(tx, ty);
@@ -529,10 +563,10 @@ function brushMove(e){
   }
   for (const d of document.querySelectorAll('.dirt')){
     const dx = +d.getAttribute('cx') - p.x, dy = +d.getAttribute('cy') - p.y;
-    if (Math.hypot(dx, dy) > 26) continue;
-    const lv = (+(d.dataset.lv || 1)) - moved * .022;
+    if (Math.hypot(dx, dy) > 22) continue;
+    const lv = (+(d.dataset.lv || 1)) - moved * .0075;
     d.dataset.lv = lv; d.style.opacity = Math.max(0, lv).toFixed(2);
-    if (lv <= .05){ d.remove(); sndDing(); }
+    if (lv <= .05){ d.remove(); sndDing(); const left = document.querySelectorAll('.dirt').length; if (left === 6) say('Isso! Mais um pouquinho!'); else if (left === 2) say('Quase!'); }
   }
   if (!document.querySelector('.dirt')) brushDone();
 }
@@ -555,14 +589,17 @@ function relayout(){ for (const it of items) if (![...drags.values()].includes(i
 new ResizeObserver(() => requestAnimationFrame(relayout)).observe(document.body);
 buildMonster();
 setTimeout(blink, 2000);
-requestAnimationFrame(() => { fill(); setTimeout(() => { sinceWant = 2; askFruit(); }, 2500); });
+requestAnimationFrame(() => { fill(); setTimeout(() => { sinceWant = 2; askFruit(); }, 1800); });
 
 $('#home').addEventListener('pointerdown', e => {
   e.preventDefault(); try { speechSynthesis.cancel(); } catch (_) {}
   if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
   else location.href = 'index.html';
 });
-addEventListener('message', e => { if (e.data && e.data.type === 'hidden'){ try { speechSynthesis.cancel(); } catch (_) {} } });
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden'){ visible = false; try { speechSynthesis.cancel(); } catch (_) {} }
+  if (e.data && e.data.type === 'shown'){ visible = true; lastAct = performance.now(); }
+});
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
 document.addEventListener('contextmenu', e => e.preventDefault());

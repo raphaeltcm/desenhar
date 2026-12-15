@@ -245,13 +245,30 @@ const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => 
 let ptVoice = null;
 function pickVoice(){ try { const v = speechSynthesis.getVoices(); ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null; } catch (_) {} }
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
-function say(text){
-  try {
-    if (!('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = 1.2;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch (_) {}
+/* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
+let heard = false, lastUnlock = 0, pendingText = null, pendingAt = 0;
+function speakNow(text){
+  const ss = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = 1.2;
+  u.onstart = () => { heard = true; };
+  try { ss.resume(); } catch (_) {}
+  if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
+  else ss.speak(u);
 }
+function say(text){
+  if (!('speechSynthesis' in window)) return;
+  pendingText = text; pendingAt = performance.now();
+  try { speakNow(text); } catch (_) {}
+}
+function unlockVoice(){
+  if (heard || !('speechSynthesis' in window)) return;
+  const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
+  if (speechSynthesis.speaking || speechSynthesis.pending) return;
+  try { if (pendingText && performance.now() - pendingAt < 3000) speakNow(pendingText); } catch (_) {}
+}
+document.addEventListener('touchend', unlockVoice, true);
+document.addEventListener('pointerup', unlockVoice, true);
+document.addEventListener('click', unlockVoice, true);
 
 /* ---------- montar a cena ---------- */
 const svg = $('#scene'), ask = $('#ask');

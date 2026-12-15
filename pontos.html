@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF4E4">
+<title>Ligue os pontos</title>
+<meta name="claude:search" content="Jogo de ligar os pontos para criança pequena no iPad, com traçado guiado para treinar coordenação: uma estradinha clara mostra o caminho até o próximo ponto, o traço em arco-íris só avança quando o dedo ou a caneta segue a estrada, e a estrada estreita conforme a criança acerta. Três fases: caminhos levando bichinhos até a casa deles, formas (triângulo, quadrado, bola, coração, estrela, casinha) e desenhos (peixe, sol, gato, barquinho, balão, borboleta), que ganham cor e vida no final com voz contando os pontos.">
+<style>
+/* VOICE: brincadeira calma e encorajadora; nada para ler, nunca um "erro".
+   IDEA: uma estradinha de luz que leva o lápis de um ponto ao outro.
+   PICTURE: o desenho grande no meio da tela, pontos brancos numerados, só o próximo aceso.
+   COLOUR and TYPE: papel creme #FFF4E4, estrada pêssego clarinho, traço sempre arco-íris.
+   LAYOUT: tela inteira, quadro quadrado centralizado; casinha e botão de fase no canto de cima. */
+:root{color-scheme:light;--bg:#FFF4E4;--ink:#3B2F2A;--btn:min(64px,9vmin)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none}
+body{position:fixed;inset:0}
+button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;outline:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.round{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;
+  display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.13)}
+.round svg{width:62%;height:62%;pointer-events:none;overflow:visible}
+#home{left:max(16px,env(safe-area-inset-left))}
+#phase{left:calc(max(16px,env(safe-area-inset-left)) + var(--btn) + 14px)}
+#next{position:fixed;z-index:30;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:calc(var(--btn) * 1.6);height:calc(var(--btn) * 1.6);
+  border-radius:50%;background:#2DB84B;display:none;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 6px 14px rgba(0,0,0,.2);animation:hop 1s ease-in-out infinite}
+#next.show{display:grid}
+#next svg{width:50%;height:50%;pointer-events:none}
+@keyframes hop{50%{transform:translateY(-8px)}}
+#board{position:fixed;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  width:calc(100% - 20px);height:calc(100% - 20px);touch-action:none;overflow:visible}
+#fill,#extras{opacity:0;transition:opacity .8s ease}
+.done #fill,.done #extras{opacity:1}
+.done #road,.done .dot,.done #headMark{opacity:0;transition:opacity .5s ease}
+#anim,.actor-in,.halo,.dot,.spark{transform-box:fill-box;transform-origin:50% 50%}
+.halo{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.35}}
+.nudge{animation:nudge .5s ease-in-out 2}
+@keyframes nudge{50%{transform:scale(1.6)}}
+.dot.got{animation:got .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes got{50%{transform:scale(1.5)}}
+.spark{animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translateY(-40px) scale(.2);opacity:0}}
+.a-bounce{animation:bounce .9s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-4%) scale(1.03,.97)}}
+.a-beat{animation:beat .8s ease-in-out infinite}
+@keyframes beat{20%{transform:scale(1.1)}40%{transform:scale(.97)}60%{transform:scale(1.06)}}
+.a-twinkle{animation:twinkle 1.4s ease-in-out infinite}
+@keyframes twinkle{50%{transform:rotate(12deg) scale(1.08)}}
+.a-swim{animation:swim 1.6s ease-in-out infinite}
+@keyframes swim{25%{transform:translateX(-4%) rotate(-4deg)}75%{transform:translateX(4%) rotate(4deg)}}
+.a-pulse{animation:spulse 1.6s ease-in-out infinite}
+@keyframes spulse{50%{transform:scale(1.07) rotate(8deg)}}
+.a-rock{animation:rock 1.6s ease-in-out infinite}
+@keyframes rock{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.a-float{animation:float 2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-7%)}}
+.a-flap{animation:flap .5s ease-in-out infinite}
+@keyframes flap{50%{transform:scaleX(.82)}}
+.actor-in.happy{animation:bounce .5s ease-in-out infinite}
+.float{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:25;animation:up 1.3s ease-out forwards}
+@keyframes up{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-160px) scale(1.1);opacity:0}}
+</style>
+<svg id="board" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="rb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E8333A"/><stop offset=".2" stop-color="#FF8A1F"/><stop offset=".4" stop-color="#FFD21F"/>
+      <stop offset=".6" stop-color="#2DB84B"/><stop offset=".8" stop-color="#2F7CF6"/><stop offset="1" stop-color="#8E4FE0"/>
+    </linearGradient>
+  </defs>
+  <g id="road"></g>
+  <g id="target"></g>
+  <g id="anim">
+    <g id="fill"></g>
+    <g id="trail"></g>
+    <g id="extras"></g>
+  </g>
+  <g id="dots"></g>
+  <g id="sparks"></g>
+  <g id="headMark"></g>
+  <g id="actor"></g>
+</svg>
+<button id="home" class="round" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
+<button id="phase" class="round" aria-label="Trocar fase"></button>
+<button id="next" aria-label="Próximo"><svg viewBox="0 0 48 48"><path d="M14 8L38 24L14 40Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const r1 = v => Math.round(v * 10) / 10;
+const NS = 'http://www.w3.org/2000/svg';
+const board = $('#board');
+const S = 'stroke="#2B2320" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+const face = (x, y, k = 1) => `<circle cx="${x - 40 * k}" cy="${y}" r="${14 * k}" fill="#2B2320"/><circle cx="${x + 40 * k}" cy="${y}" r="${14 * k}" fill="#2B2320"/>
+  <circle cx="${x - 35 * k}" cy="${y - 5 * k}" r="${5 * k}" fill="#fff"/><circle cx="${x + 45 * k}" cy="${y - 5 * k}" r="${5 * k}" fill="#fff"/>
+  <path d="M${x - 30 * k} ${y + 34 * k}Q${x} ${y + 62 * k} ${x + 30 * k} ${y + 34 * k}" fill="none" stroke="#2B2320" stroke-width="${8 * k}" stroke-linecap="round"/>
+  <circle cx="${x - 70 * k}" cy="${y + 30 * k}" r="${14 * k}" fill="#FF8FB8" opacity=".7"/><circle cx="${x + 70 * k}" cy="${y + 30 * k}" r="${14 * k}" fill="#FF8FB8" opacity=".7"/>`;
+
+/* ---------- bichinhos e casinhas (desenhos originais, centrados em 0,0) ---------- */
+const ART = {
+  abelha:`<ellipse cx="-10" cy="-34" rx="22" ry="16" fill="#fff" ${S}/><ellipse cx="14" cy="-36" rx="18" ry="14" fill="#fff" ${S}/>
+    <path d="M-44 0L-60 -7L-60 7Z" fill="#2B2320"/><ellipse cx="0" cy="0" rx="44" ry="32" fill="#FFD21F"/>
+    <path d="M-18 -28V28M2 -31V31" stroke="#2B2320" stroke-width="9"/><ellipse cx="0" cy="0" rx="44" ry="32" fill="none" ${S}/>
+    <circle cx="26" cy="-7" r="6" fill="#2B2320"/><path d="M22 10Q30 17 38 9" fill="none" ${S}/>`,
+  flor:`<path d="M0 30V88" stroke="#2DB84B" stroke-width="9"/><path d="M0 70Q-34 50 -40 70Q-20 84 0 74Z" fill="#2DB84B" ${S}/>` +
+    [0, 60, 120, 180, 240, 300].map(a => `<circle cx="${r1(Math.cos(a * Math.PI / 180) * 30)}" cy="${r1(Math.sin(a * Math.PI / 180) * 30)}" r="22" fill="#FF6FB1" ${S}/>`).join('') +
+    `<circle r="19" fill="#FFD21F" ${S}/>`,
+  ratinho:`<path d="M-44 12Q-74 4 -66 -26" fill="none" ${S}/><ellipse cx="0" cy="10" rx="46" ry="30" fill="#B8B8C8" ${S}/>
+    <circle cx="16" cy="-24" r="17" fill="#B8B8C8" ${S}/><circle cx="16" cy="-24" r="8" fill="#FFB5C8"/>
+    <circle cx="30" cy="2" r="5.5" fill="#2B2320"/><circle cx="47" cy="12" r="7" fill="#FF8FAE" ${S}/>`,
+  queijo:`<g transform="translate(-55 -50) scale(1.1)"><path d="M10 64L62 30L90 48Z" fill="#FFE27A" ${S}/><path d="M10 64H90V82H10Z" fill="#FFD21F" ${S}/><path d="M90 48V82" fill="none" ${S}/>
+    <ellipse cx="28" cy="73" rx="5" ry="4" fill="#E0B300"/><ellipse cx="56" cy="74" rx="7" ry="5" fill="#E0B300"/><ellipse cx="56" cy="48" rx="6" ry="3" fill="#E0B300"/></g>`,
+  cachorro:`<ellipse cx="-30" cy="0" rx="15" ry="32" fill="#8B5A2B" ${S}/><circle r="40" fill="#D9A066" ${S}/>
+    <ellipse cx="20" cy="18" rx="24" ry="17" fill="#F4D9B0" ${S}/><ellipse cx="38" cy="11" rx="9" ry="7" fill="#2B2320"/>
+    <circle cx="4" cy="-12" r="6" fill="#2B2320"/><circle cx="28" cy="-14" r="5" fill="#2B2320"/><path d="M14 30Q22 36 30 30" fill="none" ${S}/>`,
+  osso:`<g fill="#fff" ${S}><circle cx="-42" cy="-12" r="15"/><circle cx="-42" cy="12" r="15"/><circle cx="42" cy="-12" r="15"/><circle cx="42" cy="12" r="15"/></g>
+    <rect x="-46" y="-11" width="92" height="22" fill="#fff"/><path d="M-36 -11H36M-36 11H36" ${S}/>`,
+  passarinho:`<path d="M-32 -4L-58 -18L-54 10Z" fill="#2F7CF6" ${S}/><circle r="36" fill="#6EC6F5" ${S}/><ellipse cx="6" cy="16" rx="20" ry="14" fill="#DDF3FF"/>
+    <path d="M-22 2Q-6 -22 12 2Q-4 16 -22 2Z" fill="#2F7CF6" ${S}/><path d="M33 -6L56 2L33 10Z" fill="#FF8A1F" ${S}/>
+    <circle cx="16" cy="-11" r="6" fill="#2B2320"/><path d="M-4 -36Q2 -50 12 -42" fill="none" ${S}/>`,
+  ninho:`<ellipse cx="-16" cy="-10" rx="15" ry="20" fill="#BDE6FF" ${S}/><ellipse cx="14" cy="-12" rx="15" ry="20" fill="#FFF4E4" ${S}/>
+    <path d="M-60 -4Q0 8 60 -4Q54 42 0 44Q-54 42 -60 -4Z" fill="#A0673A" ${S}/><path d="M-46 12Q0 20 46 12M-36 27Q0 34 36 27" fill="none" stroke="#7A4E2A" stroke-width="5"/>`,
+  joaninha:`<path d="M42 -12Q52 -32 62 -30M36 -16Q38 -38 48 -42" fill="none" ${S}/><circle cx="34" cy="0" r="17" fill="#2B2320"/>
+    <circle r="38" fill="#E8333A" ${S}/><path d="M0 -38V38" ${S}/>
+    <circle cx="-16" cy="-16" r="7" fill="#2B2320"/><circle cx="14" cy="-18" r="6" fill="#2B2320"/><circle cx="-18" cy="16" r="6" fill="#2B2320"/><circle cx="16" cy="18" r="7" fill="#2B2320"/>
+    <circle cx="40" cy="-6" r="4" fill="#fff"/><circle cx="40" cy="7" r="4" fill="#fff"/>`,
+  folha:`<path d="M-60 24Q-48 -60 60 -36Q48 48 -60 24Z" fill="#2DB84B" ${S}/><path d="M-60 24Q0 0 48 -30M-20 8L-8 -14M8 -2L22 -22" fill="none" stroke="#1E8A38" stroke-width="5" stroke-linecap="round"/>`
+};
+
+/* ---------- desenhos ---------- */
+// pts: [x, y] ou [x, y, cx, cy] (curva vinda do ponto anterior, com controle cx,cy)
+function arcPts(cx, cy, r, n, a0 = -90){
+  const out = [], step = 360 / n, k = r / Math.cos(step / 2 * Math.PI / 180);
+  for (let i = 0; i <= n; i++){
+    const a = (a0 + i * step) * Math.PI / 180, m = (a0 + (i - .5) * step) * Math.PI / 180;
+    out.push(i ? [r1(cx + Math.cos(a) * r), r1(cy + Math.sin(a) * r), r1(cx + Math.cos(m) * k), r1(cy + Math.sin(m) * k)] : [r1(cx + Math.cos(a) * r), r1(cy + Math.sin(a) * r)]);
+  }
+  return out;
+}
+function starPts(cx, cy, ro, ri, n = 5){
+  const out = [];
+  for (let i = 0; i <= n * 2; i++){ const a = (-90 + i * 180 / n) * Math.PI / 180, r = i % 2 ? ri : ro; out.push([r1(cx + Math.cos(a) * r), r1(cy + Math.sin(a) * r)]); }
+  return out;
+}
+const PHASES = [
+  [ // 1: caminhos
+    {kind:'path', actor:'abelha', home:'flor', pts:[[180, 560], [820, 520, 500, 220]], intro:'Leva a abelha até a flor!', say:'A abelha achou a flor!'},
+    {kind:'path', actor:'ratinho', home:'queijo', pts:[[170, 720], [830, 320]], intro:'Leva o ratinho até o queijo!', say:'O ratinho achou o queijo!'},
+    {kind:'path', actor:'cachorro', home:'osso', pts:[[150, 500], [500, 500, 325, 230], [850, 500, 675, 770]], intro:'Leva o cachorrinho até o osso!', say:'O cachorrinho achou o osso!'},
+    {kind:'path', actor:'passarinho', home:'ninho', pts:[[170, 280], [500, 650, 220, 700], [840, 320, 790, 700]], intro:'Leva o passarinho até o ninho!', say:'O passarinho chegou no ninho!'},
+    {kind:'path', actor:'joaninha', home:'folha', pts:[[150, 720], [380, 320], [620, 720], [850, 320]], intro:'Leva a joaninha até a folha!', say:'A joaninha chegou na folha!'}
+  ],
+  [ // 2: formas
+    {kind:'dots', pts:[[500, 190], [810, 770], [190, 770], [500, 190]], color:'#FF8A1F', anim:'bounce', say:'Um triângulo!', extras:face(500, 560, 1.1)},
+    {kind:'dots', pts:[[240, 240], [760, 240], [760, 760], [240, 760], [240, 240]], color:'#2F7CF6', anim:'bounce', say:'Um quadrado!', extras:face(500, 470, 1.3)},
+    {kind:'dots', pts:arcPts(500, 500, 300, 6), color:'#E8333A', anim:'bounce', say:'Uma bola!',
+     extras:`<ellipse cx="400" cy="370" rx="50" ry="80" fill="#fff" opacity=".35" transform="rotate(35 400 370)"/>` + face(520, 490, 1.2)},
+    {kind:'dots', pts:[[500, 830], [190, 430, 250, 650], [330, 220, 170, 250], [500, 330, 450, 200], [670, 220, 550, 200], [810, 430, 830, 250], [500, 830, 750, 650]],
+     color:'#FF6FB1', anim:'beat', say:'Um coração!', extras:face(500, 480, 1.1)},
+    {kind:'dots', pts:starPts(500, 530, 340, 145), color:'#FFD21F', anim:'twinkle', say:'Uma estrela!', extras:face(500, 520, 1)},
+    {kind:'dots', pts:[[500, 170], [810, 450], [810, 820], [190, 820], [190, 450], [500, 170]], color:'#FF8A1F', anim:'bounce', say:'Uma casinha!',
+     extras:`<rect x="440" y="610" width="120" height="210" rx="14" fill="#8B5A2B" ${S}/><circle cx="535" cy="720" r="9" fill="#FFD21F"/>
+       <rect x="250" y="520" width="130" height="120" rx="12" fill="#9ED8FF" ${S}/><path d="M315 520V640M250 580H380" ${S}/>
+       <rect x="620" y="520" width="130" height="120" rx="12" fill="#9ED8FF" ${S}/><path d="M685 520V640M620 580H750" ${S}/>
+       <path d="M640 290V200H710V350" fill="#E8333A" ${S}/>`}
+  ],
+  [ // 3: desenhos
+    {kind:'dots', pts:[[830, 500], [600, 320, 770, 330], [370, 460, 450, 320], [180, 310], [180, 690], [370, 540], [600, 680, 450, 680], [830, 500, 770, 670]],
+     color:'#FF8A1F', anim:'swim', say:'Um peixinho!',
+     extras:`<circle cx="700" cy="460" r="30" fill="#fff" stroke="#2B2320" stroke-width="5"/><circle cx="708" cy="462" r="15" fill="#2B2320"/>
+       <path d="M760 545Q785 560 805 540" fill="none" stroke="#2B2320" stroke-width="7"/><path d="M540 420Q580 360 620 420Z" fill="#FFD21F" ${S}/>
+       <path d="M450 560Q520 620 560 560" fill="none" stroke="#D9701A" stroke-width="8"/>
+       <circle cx="880" cy="400" r="18" fill="#BDE6FF" ${S}/><circle cx="910" cy="330" r="12" fill="#BDE6FF" ${S}/>`},
+    {kind:'dots', pts:arcPts(500, 500, 230, 8), color:'#FFD21F', anim:'pulse', say:'O sol!',
+     extras:Array.from({length:12}, (_, i) => { const a = i * 30 * Math.PI / 180; return `<path d="M${r1(500 + Math.cos(a) * 275)} ${r1(500 + Math.sin(a) * 275)}L${r1(500 + Math.cos(a) * 360)} ${r1(500 + Math.sin(a) * 360)}" stroke="#FFB300" stroke-width="22"/>`; }).join('') + face(500, 480, 1.1)},
+    {kind:'dots', pts:[[500, 790], [240, 610, 300, 780], [250, 340, 180, 460], [290, 150], [430, 280], [570, 280, 500, 255], [710, 150], [750, 340], [760, 610, 820, 460], [500, 790, 700, 780]],
+     color:'#FFA94D', anim:'bounce', say:'Um gatinho!',
+     extras:`<path d="M300 210L320 300L380 280Z" fill="#FF8FB8"/><path d="M700 210L680 300L620 280Z" fill="#FF8FB8"/>
+       <ellipse cx="400" cy="470" rx="34" ry="44" fill="#2DB84B" ${S}/><ellipse cx="600" cy="470" rx="34" ry="44" fill="#2DB84B" ${S}/>
+       <ellipse cx="400" cy="475" rx="12" ry="30" fill="#2B2320"/><ellipse cx="600" cy="475" rx="12" ry="30" fill="#2B2320"/>
+       <path d="M475 570H525L500 600Z" fill="#FF6F91" ${S}/><path d="M500 600Q480 640 455 625M500 600Q520 640 545 625" fill="none" ${S}/>
+       <path d="M420 600L290 580M420 625L290 645M580 600L710 580M580 625L710 645" stroke="#2B2320" stroke-width="5"/>`},
+    {kind:'dots', pts:[[480, 620], [480, 170], [770, 560], [860, 620], [700, 810], [300, 810], [140, 620], [480, 620]],
+     color:'#E8333A', anim:'rock', say:'Um barquinho!',
+     extras:`<path d="M492 195L755 560H492Z" fill="#fff" ${S}/><path d="M492 380H620" stroke="#2F7CF6" stroke-width="14"/>
+       <path d="M480 170V110L560 135L480 155" fill="#FFD21F" ${S}/>
+       <path d="M80 880Q160 840 240 880Q320 920 400 880Q480 840 560 880Q640 920 720 880Q800 840 900 880" fill="none" stroke="#2F9BE0" stroke-width="14"/>
+       <circle cx="380" cy="700" r="26" fill="#fff" ${S}/><circle cx="620" cy="700" r="26" fill="#fff" ${S}/>`},
+    {kind:'dots', pts:[[500, 700], [270, 450, 290, 650], [500, 160, 260, 180], [730, 450, 740, 180], [500, 700, 710, 650]],
+     color:'url(#rb)', anim:'float', say:'Um balão!',
+     extras:`<path d="M500 700L475 735H525Z" fill="#E8333A" ${S}/><path d="M500 735Q540 800 490 860Q450 910 500 960" fill="none" stroke="#2B2320" stroke-width="5"/>
+       <ellipse cx="400" cy="330" rx="38" ry="70" fill="#fff" opacity=".45" transform="rotate(25 400 330)"/>`},
+    {kind:'dots', pts:[[500, 330], [200, 190, 340, 160], [240, 470, 120, 340], [455, 520, 360, 500], [270, 770, 320, 560], [500, 650, 400, 800], [730, 770, 600, 800], [545, 520, 680, 560], [760, 470, 640, 500], [800, 190, 880, 340], [500, 330, 660, 160]],
+     color:'#B57BFF', anim:'flap', say:'Uma borboleta!',
+     extras:`<circle cx="330" cy="320" r="44" fill="#FFD21F" ${S}/><circle cx="670" cy="320" r="44" fill="#FFD21F" ${S}/>
+       <circle cx="360" cy="640" r="30" fill="#FF6FB1" ${S}/><circle cx="640" cy="640" r="30" fill="#FF6FB1" ${S}/>
+       <ellipse cx="500" cy="500" rx="28" ry="170" fill="#5A3A1E" ${S}/><path d="M490 340Q450 250 420 230M510 340Q550 250 580 230" fill="none" stroke="#2B2320" stroke-width="6"/>
+       <circle cx="420" cy="230" r="12" fill="#2B2320"/><circle cx="580" cy="230" r="12" fill="#2B2320"/>`}
+  ]
+];
+const NUM = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze'];
+const NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51, 1396.91, 1567.98];
+
+/* ---------- som e voz ---------- */
+let ac = null, master = null, tone = null, toneG = null;
+function audio(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC(); master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+function note(f, dur = .5, vol = .22, type = 'triangle', delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function hum(on, f){                        // som suave enquanto o traço anda
+  const a = audio(); if (!a) return;
+  if (!tone){
+    tone = a.createOscillator(); toneG = a.createGain(); tone.type = 'sine'; toneG.gain.value = 0;
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    tone.connect(lp); lp.connect(toneG); toneG.connect(master); tone.start();
+  }
+  const t = a.currentTime;
+  if (f) tone.frequency.setTargetAtTime(f, t, .05);
+  toneG.gain.setTargetAtTime(on ? .07 : 0, t, on ? .03 : .08);
+}
+const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => note(f, .45, .22, 'triangle', i * .08));
+let ptVoice = null;
+function pickVoice(){ try { const v = speechSynthesis.getVoices(); ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null; } catch (_) {} }
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
+let heard = false, lastUnlock = 0, pendingText = null, pendingAt = 0, visible = true;
+function speakNow(text){
+  const ss = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = 1.2;
+  u.onstart = () => { heard = true; };
+  try { ss.resume(); } catch (_) {}
+  if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
+  else ss.speak(u);
+}
+function say(text){
+  if (!('speechSynthesis' in window) || !visible) return;
+  pendingText = text; pendingAt = performance.now();
+  try { speakNow(text); } catch (_) {}
+}
+function unlockVoice(){
+  if (heard || !('speechSynthesis' in window)) return;
+  const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
+  if (speechSynthesis.speaking || speechSynthesis.pending) return;
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText); } catch (_) {}
+}
+document.addEventListener('touchend', unlockVoice, true);
+document.addEventListener('pointerup', unlockVoice, true);
+document.addEventListener('click', unlockVoice, true);
+
+/* ---------- estado ---------- */
+const TMIN = 34, TMAX = 95;
+let tol = 75, phase = 0, idx = [0, 0, 0];
+try {
+  tol = Math.min(TMAX, Math.max(TMIN, +localStorage.getItem('lp-tol') || 75));
+  phase = Math.min(2, Math.max(0, +localStorage.getItem('lp-phase') || 0));
+  idx = JSON.parse(localStorage.getItem('lp-idx') || '[0,0,0]');
+} catch (_) {}
+const save = () => { try { localStorage.setItem('lp-tol', tol.toFixed(1)); localStorage.setItem('lp-phase', phase); localStorage.setItem('lp-idx', JSON.stringify(idx)); } catch (_) {} };
+
+let L = null;              // nível atual
+let segs = [];             // [{s:[{x,y,l}], len}]
+let seg = 0, si = 0;       // segmento e índice da amostra onde o traço está
+let drawn = 0;             // comprimento total já desenhado (cor do arco-íris)
+let timers = [], active = null, off = false, offCount = 0, finished = false, started = false, lastSpark = 0, lastHelp = 0, nextTimer = null;
+let chunk = null, chunkPts = '', chunkLen = 0, lastPt = null, penSeen = 0;
+
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function sample(a, b){
+  const out = [], q = b.length > 2, steps = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) * (q ? 2 : 1));
+  for (let i = 0; i <= steps; i++){
+    const t = i / steps;
+    const x = q ? (1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[2] + t * t * b[0] : a[0] + (b[0] - a[0]) * t;
+    const y = q ? (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[3] + t * t * b[1] : a[1] + (b[1] - a[1]) * t;
+    const p = out[out.length - 1];
+    out.push({x, y, l:p ? p.l + Math.hypot(x - p.x, y - p.y) : 0});
+  }
+  return out;
+}
+const segD = s => s.map((p, i) => (i ? 'L' : 'M') + r1(p.x) + ' ' + r1(p.y)).join('');
+function shapeD(pts){ return pts.map((p, i) => i ? (p.length > 2 ? `Q${p[2]} ${p[3]} ${p[0]} ${p[1]}` : `L${p[0]} ${p[1]}`) : `M${p[0]} ${p[1]}`).join('') + 'Z'; }
+
+/* ---------- montar o nível ---------- */
+function load(){
+  clearTimeout(nextTimer); timers.forEach(clearTimeout); timers = [];
+  L = PHASES[phase][idx[phase] % PHASES[phase].length];
+  segs = []; for (let i = 1; i < L.pts.length; i++){ const s = sample(L.pts[i - 1], L.pts[i]); segs.push({s, len:s[s.length - 1].l}); }
+  seg = 0; si = 0; drawn = 0; active = null; off = false; offCount = 0; finished = false; started = false; chunk = null;
+  document.body.classList.remove('done'); $('#next').classList.remove('show');
+  for (const id of ['#road', '#target', '#fill', '#trail', '#extras', '#dots', '#sparks', '#headMark', '#actor']) $(id).innerHTML = '';
+  $('#anim').setAttribute('class', '');
+  if (L.kind === 'dots'){
+    el('path', {d:shapeD(L.pts), fill:L.color, stroke:'#2B2320', 'stroke-width':8}, $('#fill'));
+    $('#extras').innerHTML = L.extras || '';
+    const closed = L.pts[0][0] === L.pts[L.pts.length - 1][0] && L.pts[0][1] === L.pts[L.pts.length - 1][1];
+    const n = closed ? L.pts.length - 1 : L.pts.length;
+    for (let i = 0; i < n; i++){
+      const g = el('g', {class:'dot', 'data-i':i}, $('#dots'));
+      el('circle', {cx:L.pts[i][0], cy:L.pts[i][1], r:24, fill:'#fff', stroke:'#2B2320', 'stroke-width':5}, g);
+      const t = el('text', {x:L.pts[i][0], y:L.pts[i][1] + 9, 'text-anchor':'middle', 'font-size':26, 'font-weight':800, 'font-family':'-apple-system,system-ui,sans-serif', fill:'#3B2F2A'}, g);
+      t.textContent = i + 1;
+    }
+  } else {
+    const end = L.pts[L.pts.length - 1];
+    $('#target').innerHTML = `<g transform="translate(${end[0]} ${end[1]}) scale(1.35)"><g class="actor-in">${ART[L.home]}</g></g>`;
+    $('#actor').innerHTML = `<g id="actorPos"><g id="actorFlip"><g class="actor-in">${ART[L.actor]}</g></g></g>`;
+  }
+  drawRoad(); placeHead();
+  $('#phase').innerHTML = PHASE_ICON[phase];
+  timers.push(setTimeout(() => { if (L.kind === 'path') say(L.intro); else say('Liga os pontinhos!'); }, 500));
+}
+function drawRoad(){
+  const r = $('#road'); r.innerHTML = '';
+  if (finished || !segs[seg]) return;
+  const d = segD(segs[seg].s);
+  el('path', {d, fill:'none', stroke:'#FFE0B5', 'stroke-width':r1(tol * 2), 'stroke-linecap':'round', 'stroke-linejoin':'round'}, r);
+  el('path', {d, fill:'none', stroke:'#E2B47C', 'stroke-width':7, 'stroke-dasharray':'2 22', 'stroke-linecap':'round'}, r);
+  if (L.kind === 'path') for (let k = seg + 1; k < segs.length; k++)      // o resto do caminho, bem clarinho
+    el('path', {d:segD(segs[k].s), fill:'none', stroke:'#E2B47C', 'stroke-width':6, 'stroke-dasharray':'2 22', opacity:.45}, r);
+  const closed = L.pts[0][0] === L.pts[L.pts.length - 1][0] && L.pts[0][1] === L.pts[L.pts.length - 1][1];
+  const nextI = closed && seg + 1 === L.pts.length - 1 ? 0 : seg + 1;
+  document.querySelectorAll('.dot').forEach(g => {
+    const old = g.querySelector('.halo'); if (old) old.remove();
+    const i = +g.dataset.i, isNext = i === nextI, c = g.querySelector('circle');
+    c.setAttribute('r', isNext ? 30 : 24);
+    c.setAttribute('fill', isNext ? '#FFD21F' : g.dataset.c || '#fff');
+    if (isNext) g.insertBefore(el('circle', {class:'halo', cx:L.pts[i][0], cy:L.pts[i][1], r:40, fill:'none', stroke:'#FFD21F', 'stroke-width':8}), g.firstChild);
+  });
+}
+function headPt(){ const s = segs[seg].s; return s[Math.min(si, s.length - 1)]; }
+function placeHead(){
+  if (finished) return;
+  const p = headPt(), m = $('#headMark');
+  if (L.kind === 'path'){
+    const s = segs[seg].s, q = s[Math.min(si + 3, s.length - 1)], b = s[Math.max(si - 3, 0)];
+    const flip = q.x < b.x - .5 ? -1 : 1;
+    $('#actorPos').setAttribute('transform', `translate(${r1(p.x)} ${r1(p.y)}) scale(1.25)`);
+    if (Math.abs(q.x - b.x) > .5) $('#actorFlip').setAttribute('transform', `scale(${flip} 1)`);
+    m.innerHTML = active ? '' : `<circle class="halo" cx="${r1(p.x)}" cy="${r1(p.y)}" r="70" fill="none" stroke="#FFD21F" stroke-width="8"/>`;
+  } else {
+    m.innerHTML = (active ? '' : `<circle class="halo" cx="${r1(p.x)}" cy="${r1(p.y)}" r="42" fill="none" stroke="#2DB84B" stroke-width="8"/>`) +
+      `<circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="${active ? 15 : 19}" fill="hsl(${hue()},90%,55%)" stroke="#fff" stroke-width="5"/>`;
+  }
+}
+const hue = () => Math.round(drawn / 3.2) % 360;
+
+/* ---------- o traço arco-íris ---------- */
+function addPoint(p){
+  if (lastPt){ const d = Math.hypot(p.x - lastPt.x, p.y - lastPt.y); drawn += d; chunkLen += d; }
+  if (!chunk || chunkLen > 16){
+    chunk = el('polyline', {fill:'none', stroke:`hsl(${hue()},90%,55%)`, 'stroke-width':24, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, $('#trail'));
+    chunkPts = lastPt ? `${r1(lastPt.x)},${r1(lastPt.y)} ` : ''; chunkLen = 0;
+  }
+  chunkPts += `${r1(p.x)},${r1(p.y)} `; chunk.setAttribute('points', chunkPts);
+  lastPt = p;
+  if (drawn - lastSpark > 70){
+    lastSpark = drawn;
+    const c = el('circle', {class:'spark', cx:r1(p.x + (Math.random() - .5) * 50), cy:r1(p.y + (Math.random() - .5) * 50), r:r1(6 + Math.random() * 6), fill:`hsl(${hue()},95%,65%)`}, $('#sparks'));
+    setTimeout(() => c.remove(), 950);
+  }
+}
+
+/* ---------- toque ---------- */
+function toSvg(e){ const p = board.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const m = board.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : p; }
+board.addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (e.pointerType === 'pen') penSeen = performance.now();
+  else if (e.pointerType === 'touch' && performance.now() - penSeen < 1500) return;      // mão apoiada enquanto usa a caneta
+  if (finished){ replay(); return; }
+  if (active != null) return;
+  const p = toSvg(e), h = headPt();
+  if (Math.hypot(p.x - h.x, p.y - h.y) > Math.max(70, tol * 1.4)){
+    const m = $('#headMark').firstElementChild; if (m){ m.classList.remove('nudge'); void m.getBoundingClientRect(); m.classList.add('nudge'); }
+    if (performance.now() - lastHelp > 5000){ lastHelp = performance.now(); say('Começa aqui!'); }
+    return;
+  }
+  active = e.pointerId; off = false;
+  try { board.setPointerCapture(e.pointerId); } catch (_) {}
+  if (!started){
+    started = true; lastPt = null; addPoint(h);
+    if (L.kind === 'dots'){ gotDot(0); say('um'); }
+  }
+  lastPt = headPt();
+  placeHead(); move(e);
+});
+board.addEventListener('pointermove', move);
+function move(e){
+  if (e.pointerId !== active || finished) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])) advance(toSvg(ev));
+}
+function advance(p){
+  const s = segs[seg].s;
+  let best = -1, bd = 1e9;
+  for (let i = Math.max(0, si - 6), n = Math.min(s.length - 1, si + 60); i <= n; i++){
+    const d = Math.hypot(s[i].x - p.x, s[i].y - p.y); if (d < bd){ bd = d; best = i; }
+  }
+  if (bd > tol){                                  // saiu da estradinha: o traço espera
+    if (!off){ off = true; offCount++; hum(false); if (offCount % 3 === 0 && performance.now() - lastHelp > 8000){ lastHelp = performance.now(); say('Volta pra estradinha!'); } }
+    return;
+  }
+  off = false;
+  const last = s.length - 1, end = s[last];             // perto do ponto: encaixa sozinho
+  if (segs[seg].len - s[best].l < 30 || (s[best].l > segs[seg].len * .6 && Math.hypot(end.x - p.x, end.y - p.y) < Math.max(40, tol * .8))) best = last;
+  if (best <= si){ hum(false); return; }
+  for (let i = si + 1; i <= best; i++) addPoint(s[i]);
+  si = best;
+  hum(true, 330 + 330 * (s[si].l / segs[seg].len));
+  if (si >= s.length - 1){ reached(); if (!finished){ advance(p); } }
+  else placeHead();
+}
+function reached(){
+  const k = seg + 1;                              // índice do ponto alcançado
+  const closed = L.pts[0][0] === L.pts[L.pts.length - 1][0] && L.pts[0][1] === L.pts[L.pts.length - 1][1];
+  note(NOTES[Math.min(k, NOTES.length - 1)], .5, .24);
+  if (L.kind === 'dots'){
+    const di = closed && k === L.pts.length - 1 ? 0 : k;
+    gotDot(di);
+    if (!(closed && k === L.pts.length - 1)) say(NUM[k] || '');
+  }
+  if (k >= L.pts.length - 1){ complete(); return; }
+  seg++; si = 0; drawRoad(); placeHead();
+}
+function gotDot(i){
+  const g = document.querySelector(`.dot[data-i="${i}"]`); if (!g) return;
+  g.dataset.c = `hsl(${hue()},90%,60%)`; const c = [...g.querySelectorAll('circle')].find(x => !x.classList.contains('halo')); if (c && !(i === 0 && seg === 0 && !finished && !started)) c.setAttribute('fill', g.dataset.c);
+  g.classList.remove('got'); void g.getBoundingClientRect(); g.classList.add('got');
+}
+function up(e){
+  if (e.pointerId !== active) return;
+  active = null; hum(false);
+  if (!finished) placeHead();
+}
+board.addEventListener('pointerup', up);
+board.addEventListener('pointercancel', up);
+
+/* ---------- final: o desenho ganha vida ---------- */
+function complete(){
+  finished = true; active = null; hum(false);
+  if (offCount === 0) tol = Math.max(TMIN, tol * .88);            // acertou fácil: a estrada estreita
+  else if (offCount >= 3) tol = Math.min(TMAX, tol * 1.15);       // saiu bastante: a estrada alarga
+  idx[phase] = (idx[phase] + 1) % PHASES[phase].length; save();
+  $('#road').innerHTML = ''; $('#headMark').innerHTML = '';
+  document.body.classList.add('done');
+  timers.push(setTimeout(() => {
+    if (L.kind === 'dots') $('#anim').setAttribute('class', 'a-' + L.anim);
+    else document.querySelectorAll('.actor-in').forEach(a => a.classList.add('happy'));
+    sndYay(); floaty(8); say(L.say);
+  }, 350));
+  timers.push(setTimeout(() => $('#next').classList.add('show'), 1800));
+  nextTimer = setTimeout(load, 12000);
+}
+function replay(){ sndYay(); floaty(5); say(L.say); }
+const STAR = `<svg viewBox="0 0 48 48"><path d="M24 3L30 17L45 18L33 28L37 43L24 35L11 43L15 28L3 18L18 17Z" fill="#FFD21F" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+const HEART = `<svg viewBox="0 0 48 48"><path d="M24 42C10 32 4 24 6 15C8 7 18 5 24 13C30 5 40 7 42 15C44 24 38 32 24 42Z" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.5"/></svg>`;
+function floaty(n){
+  const b = board.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, sz = Math.min(b.width, b.height);
+  for (let i = 0; i < n; i++){
+    const f = document.createElement('div'); f.className = 'float'; f.innerHTML = i % 2 ? HEART : STAR;
+    f.style.left = (cx + (Math.random() - .5) * sz * .7) + 'px'; f.style.top = (cy + (Math.random() - .2) * sz * .4) + 'px';
+    f.style.setProperty('--dx', ((Math.random() - .5) * 90).toFixed(0) + 'px'); f.style.animationDelay = (i * .08).toFixed(2) + 's';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1700);
+  }
+}
+$('#next').addEventListener('pointerdown', e => { e.preventDefault(); audio(); note(784, .2); load(); });
+
+/* ---------- fases ---------- */
+const PHASE_ICON = [
+  `<svg viewBox="0 0 48 48"><path d="M6 34Q16 6 24 24Q32 42 42 14" fill="none" stroke="url(#ic)" stroke-width="6" stroke-linecap="round"/><defs><linearGradient id="ic"><stop offset="0" stop-color="#E8333A"/><stop offset=".5" stop-color="#FFD21F"/><stop offset="1" stop-color="#2F7CF6"/></linearGradient></defs></svg>`,
+  `<svg viewBox="0 0 48 48"><path d="M24 7L42 39H6Z" fill="#FF8A1F" stroke="#2B2320" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="7" r="5" fill="#fff" stroke="#2B2320" stroke-width="2.5"/><circle cx="42" cy="39" r="5" fill="#fff" stroke="#2B2320" stroke-width="2.5"/><circle cx="6" cy="39" r="5" fill="#fff" stroke="#2B2320" stroke-width="2.5"/></svg>`,
+  `<svg viewBox="0 0 48 48"><path d="M44 24Q34 10 18 20L4 12V36L18 28Q34 38 44 24Z" fill="#FF8A1F" stroke="#2B2320" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="22" r="3" fill="#2B2320"/></svg>`
+];
+$('#phase').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  if (active != null) return;
+  phase = (phase + 1) % PHASES.length; save(); note(660, .15); load();
+});
+
+$('#home').addEventListener('pointerdown', e => {
+  e.preventDefault(); hum(false); try { speechSynthesis.cancel(); } catch (_) {}
+  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
+  else location.href = 'index.html';
+});
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden'){ visible = false; hum(false); try { speechSynthesis.cancel(); } catch (_) {} }
+  if (e.data && e.data.type === 'shown') visible = true;
+});
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('contextmenu', e => e.preventDefault());
+load();
+}
+</script>
+</body>
+</html>
