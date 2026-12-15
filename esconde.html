@@ -242,36 +242,54 @@ const SND = {
 };
 const sndOpen = () => sweep([[0, 300], [.15, 700]], .18, .18, 'triangle');
 const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => sweep([[0, f]], .45, .24, 'triangle', 8000, null, i * .08));
-let ptVoice = null;
-function pickVoice(){ try { const v = speechSynthesis.getVoices(); ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null; } catch (_) {} }
+let ptVoice = null, enVoice = null;
+function pickVoice(){
+  try {
+    const v = speechSynthesis.getVoices();
+    ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null;
+    enVoice = v.find(x => /en(-|_)US/i.test(x.lang) && /samantha/i.test(x.name)) || v.find(x => /en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+  } catch (_) {}
+}
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* língua escolhida na tela inicial: 'pt', 'en' ou 'mix' (misturado: alterna a cada rodada) */
+let round = 0;
+function langMode(){ try { const m = localStorage.getItem('cantinho-lang'); return m === 'en' || m === 'mix' ? m : 'pt'; } catch (_) { return 'pt'; } }
+const lang = () => { const m = langMode(); return m === 'mix' ? (round % 2 ? 'en' : 'pt') : m; };
+const T = (pt, en) => lang() === 'en' ? en : pt;
 /* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
-let heard = false, lastUnlock = 0, pendingText = null, pendingAt = 0;
-function speakNow(text){
+let heard = false, lastUnlock = 0, pendingText = null, pendingLang = 'pt', pendingAt = 0, visible = true;
+function speakNow(text, lg){
   const ss = speechSynthesis;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = 1.2;
+  const u = new SpeechSynthesisUtterance(text), en = lg === 'en', v = en ? enVoice : ptVoice;
+  u.lang = en ? 'en-US' : 'pt-BR'; if (v) u.voice = v; u.rate = en ? .88 : .95; u.pitch = 1.2;
   u.onstart = () => { heard = true; };
   try { ss.resume(); } catch (_) {}
   if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
   else ss.speak(u);
 }
 function say(text){
-  if (!('speechSynthesis' in window)) return;
-  pendingText = text; pendingAt = performance.now();
-  try { speakNow(text); } catch (_) {}
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lang(); pendingAt = performance.now();
+  try { speakNow(text, pendingLang); } catch (_) {}
 }
 function unlockVoice(){
   if (heard || !('speechSynthesis' in window)) return;
   const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
   if (speechSynthesis.speaking || speechSynthesis.pending) return;
-  try { if (pendingText && performance.now() - pendingAt < 3000) speakNow(pendingText); } catch (_) {}
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText, pendingLang); } catch (_) {}
 }
 document.addEventListener('touchend', unlockVoice, true);
 document.addEventListener('pointerup', unlockVoice, true);
 document.addEventListener('click', unlockVoice, true);
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden') visible = false;
+  if (e.data && e.data.type === 'shown') visible = true;
+});
 
 /* ---------- montar a cena ---------- */
 const svg = $('#scene'), ask = $('#ask');
+const EN_A = {vaca:'the cow', porco:'the pig', cachorro:'the puppy', gato:'the kitty', pato:'the duck', ovelha:'the sheep', sapo:'the frog', leao:'the lion'};
+const askText = id => T('Cadê ' + ANIMALS[id].n + '?', 'Where is ' + EN_A[id] + '?');
 let sceneIdx = Math.floor(Math.random() * SCENES.length), spots = [], order = [], target = null, busy = false;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const animalSvg = id => `<svg viewBox="0 0 100 100">${ANIMALS[id].a}</svg>`;
@@ -299,9 +317,9 @@ function nextTarget(){
   target = left[0];
   ask.innerHTML = animalSvg(target) + `<span class="q"><svg viewBox="0 0 48 48"><path d="M17 17a7 7 0 1 1 10 6c-2 1-3 3-3 5v2" fill="none" stroke="#2B2320" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="38" r="3.2" fill="#2B2320"/></svg></span>`;
   ask.classList.remove('pulse'); void ask.offsetWidth; ask.classList.add('pulse');
-  say('Cadê ' + ANIMALS[target].n + '?');
+  say(askText(target));
 }
-ask.addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (target){ say('Cadê ' + ANIMALS[target].n + '?'); ask.classList.remove('pulse'); void ask.offsetWidth; ask.classList.add('pulse'); } });
+ask.addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (target){ say(askText(target)); ask.classList.remove('pulse'); void ask.offsetWidth; ask.classList.add('pulse'); } });
 
 function sparkle(el){
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -327,17 +345,17 @@ svg.addEventListener('pointerdown', e => {
     SND[s.id](); hello(g);
     if (s.id === target){                                  // achou quem estava procurando!
       s.found = true; busy = true; target = null;
-      setTimeout(() => { sndYay(); sparkle(g); say('Achou ' + ANIMALS[s.id].n + '!'); }, 500);
+      setTimeout(() => { sndYay(); sparkle(g); say(T('Achou ' + ANIMALS[s.id].n + '!', 'You found ' + EN_A[s.id] + '!')); }, 500);
       setTimeout(() => { busy = false; nextTarget(); }, 2600);
     } else {
-      setTimeout(() => say('É ' + ANIMALS[s.id].n + '!'), 450);
+      setTimeout(() => say(T('É ' + ANIMALS[s.id].n + '!', "It's " + EN_A[s.id] + '!')), 450);
       setTimeout(() => { s.open = false; g.classList.remove('open', 'hello'); }, 2400);   // volta a se esconder
     }
   }, 350);
 });
 
 function party(){
-  busy = true; sndYay(); say('Você achou todos!');
+  busy = true; sndYay(); say(T('Você achou todos!', 'You found them all!'));
   document.querySelectorAll('.spot').forEach((g, i) => setTimeout(() => { hello(g); SND[spots[i].id](); }, 300 + i * 380));
   for (let k = 0; k < 46; k++){
     const c = document.createElement('div'); c.className = 'conf';
@@ -349,7 +367,7 @@ function party(){
   ask.innerHTML = `<svg viewBox="0 0 48 48"><path d="M24 3L30 17L45 18L33 28L37 43L24 35L11 43L15 28L3 18L18 17Z" fill="#FFD21F" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   setTimeout(() => {                                        // nova rodada, na outra cena
     document.querySelectorAll('.spot').forEach(g => g.classList.remove('open', 'hello'));
-    setTimeout(() => { sceneIdx = (sceneIdx + 1) % SCENES.length; busy = false; build(); }, 700);
+    setTimeout(() => { sceneIdx = (sceneIdx + 1) % SCENES.length; round++; busy = false; build(); }, 700);
   }, 300 + spots.length * 380 + 1800);
 }
 

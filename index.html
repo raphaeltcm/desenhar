@@ -132,6 +132,30 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 </main>
 
 <style>
+/* língua dos jogos (para os pais: segurar 2 segundos) */
+#langBtn{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:54px;height:54px;border-radius:50%;
+  background:#fff;display:grid;place-items:center;font-size:26px;line-height:1;opacity:.55;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+#langBtn.holding{opacity:1}
+#langBtn .ring{position:absolute;inset:-6px;width:66px;height:66px;transform:rotate(-90deg);pointer-events:none}
+#langBtn .ring circle{fill:none;stroke:#2F7CF6;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+#langBtn span{pointer-events:none}
+#hub[hidden] ~ #langBtn{display:none}
+#langPanel{position:fixed;inset:0;z-index:40;background:rgba(59,47,42,.45);display:grid;place-items:center}
+#langPanel[hidden]{display:none}
+#langPanel .box{background:#fff;border-radius:32px;padding:26px;display:grid;gap:14px;width:min(420px,88vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#langPanel button{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:20px;background:#F4EEE6;font-size:22px;font-weight:700;color:var(--ink);text-align:left}
+#langPanel button.on{background:#DDF1FF;box-shadow:inset 0 0 0 4px #2F7CF6}
+#langPanel button b{font-size:30px;font-weight:400}
+#langPanel small{display:block;font-size:15px;font-weight:500;opacity:.7}
+</style>
+<button id="langBtn" aria-label="Língua (segure)"><span id="langIcon">🇧🇷</span><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+<div id="langPanel" hidden><div class="box">
+  <button data-lang="pt"><b>🇧🇷</b><span>Português</span></button>
+  <button data-lang="en"><b>🇺🇸</b><span>English</span></button>
+  <button data-lang="mix"><b>🔀</b><span>Misturado<small>alterna a cada rodada</small></span></button>
+</div></div>
+
+<style>
 #stage iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--bg)}
 #stage iframe[hidden]{display:none}
 </style>
@@ -187,6 +211,34 @@ async function keepAwake(){
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+
+/* língua: segurar o botão 2 s abre a escolha (a criança não troca sem querer) */
+const LICON = {pt:'🇧🇷', en:'🇺🇸', mix:'🔀'};
+const getLang = () => { try { const m = localStorage.getItem('cantinho-lang'); return LICON[m] ? m : 'pt'; } catch (_) { return 'pt'; } };
+const lBtn = document.getElementById('langBtn'), lRing = lBtn.querySelector('.ring circle'), lPanel = document.getElementById('langPanel');
+function showLang(){ document.getElementById('langIcon').textContent = LICON[getLang()]; lPanel.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === getLang())); }
+showLang();
+let lHold = null, lStart = 0, lRAF = 0;
+lBtn.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (lHold !== null) return;
+  lHold = e.pointerId; lStart = performance.now(); lBtn.classList.add('holding');
+  const tick = () => {
+    if (lHold === null) return;
+    const p = Math.min(1, (performance.now() - lStart) / 2000);
+    lRing.style.strokeDashoffset = String(100 - p * 100);
+    if (p >= 1){ lHold = null; lRing.style.strokeDashoffset = '100'; lBtn.classList.remove('holding'); showLang(); lPanel.hidden = false; }
+    else lRAF = requestAnimationFrame(tick);
+  };
+  lRAF = requestAnimationFrame(tick);
+});
+const lEnd = e => { if (e.pointerId !== lHold) return; lHold = null; cancelAnimationFrame(lRAF); lRing.style.strokeDashoffset = '100'; lBtn.classList.remove('holding'); };
+lBtn.addEventListener('pointerup', lEnd); lBtn.addEventListener('pointercancel', lEnd);
+lPanel.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const b = e.target.closest('[data-lang]');
+  if (b){ try { localStorage.setItem('cantinho-lang', b.dataset.lang); } catch (_) {} showLang(); setTimeout(() => { lPanel.hidden = true; }, 250); }
+  else if (e.target === lPanel) lPanel.hidden = true;
+});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window){
   navigator.serviceWorker.register('sw.js').catch(() => {});

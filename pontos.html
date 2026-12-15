@@ -205,6 +205,17 @@ const PHASES = [
        <circle cx="420" cy="230" r="12" fill="#2B2320"/><circle cx="580" cy="230" r="12" fill="#2B2320"/>`}
   ]
 ];
+const NUM_EN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const EN = {
+  'Leva a abelha até a flor!':'Take the bee to the flower!', 'A abelha achou a flor!':'The bee found the flower!',
+  'Leva o ratinho até o queijo!':'Take the mouse to the cheese!', 'O ratinho achou o queijo!':'The mouse found the cheese!',
+  'Leva o cachorrinho até o osso!':'Take the puppy to the bone!', 'O cachorrinho achou o osso!':'The puppy found the bone!',
+  'Leva o passarinho até o ninho!':'Take the bird to the nest!', 'O passarinho chegou no ninho!':'The bird is in the nest!',
+  'Leva a joaninha até a folha!':'Take the ladybug to the leaf!', 'A joaninha chegou na folha!':'The ladybug is on the leaf!',
+  'Um triângulo!':'A triangle!', 'Um quadrado!':'A square!', 'Uma bola!':'A ball!', 'Um coração!':'A heart!', 'Uma estrela!':'A star!', 'Uma casinha!':'A house!',
+  'Um peixinho!':'A fish!', 'O sol!':'The sun!', 'Um gatinho!':'A kitty!', 'Um barquinho!':'A boat!', 'Um balão!':'A balloon!', 'Uma borboleta!':'A butterfly!'
+};
+const tr = s => T(s, EN[s] || s);
 const NUM = ['um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze'];
 const NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51, 1396.91, 1567.98];
 
@@ -238,33 +249,49 @@ function hum(on, f){                        // som suave enquanto o traço anda
   toneG.gain.setTargetAtTime(on ? .07 : 0, t, on ? .03 : .08);
 }
 const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => note(f, .45, .22, 'triangle', i * .08));
-let ptVoice = null;
-function pickVoice(){ try { const v = speechSynthesis.getVoices(); ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null; } catch (_) {} }
+let ptVoice = null, enVoice = null;
+function pickVoice(){
+  try {
+    const v = speechSynthesis.getVoices();
+    ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null;
+    enVoice = v.find(x => /en(-|_)US/i.test(x.lang) && /samantha/i.test(x.name)) || v.find(x => /en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+  } catch (_) {}
+}
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* língua escolhida na tela inicial: 'pt', 'en' ou 'mix' (misturado: alterna a cada rodada) */
+let round = 0;
+function langMode(){ try { const m = localStorage.getItem('cantinho-lang'); return m === 'en' || m === 'mix' ? m : 'pt'; } catch (_) { return 'pt'; } }
+const lang = () => { const m = langMode(); return m === 'mix' ? (round % 2 ? 'en' : 'pt') : m; };
+const T = (pt, en) => lang() === 'en' ? en : pt;
 /* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
-let heard = false, lastUnlock = 0, pendingText = null, pendingAt = 0, visible = true;
-function speakNow(text){
+let heard = false, lastUnlock = 0, pendingText = null, pendingLang = 'pt', pendingAt = 0, visible = true;
+function speakNow(text, lg){
   const ss = speechSynthesis;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = 1.2;
+  const u = new SpeechSynthesisUtterance(text), en = lg === 'en', v = en ? enVoice : ptVoice;
+  u.lang = en ? 'en-US' : 'pt-BR'; if (v) u.voice = v; u.rate = en ? .88 : .95; u.pitch = 1.2;
   u.onstart = () => { heard = true; };
   try { ss.resume(); } catch (_) {}
   if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
   else ss.speak(u);
 }
 function say(text){
-  if (!('speechSynthesis' in window) || !visible) return;
-  pendingText = text; pendingAt = performance.now();
-  try { speakNow(text); } catch (_) {}
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lang(); pendingAt = performance.now();
+  try { speakNow(text, pendingLang); } catch (_) {}
 }
 function unlockVoice(){
   if (heard || !('speechSynthesis' in window)) return;
   const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
   if (speechSynthesis.speaking || speechSynthesis.pending) return;
-  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText); } catch (_) {}
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText, pendingLang); } catch (_) {}
 }
 document.addEventListener('touchend', unlockVoice, true);
 document.addEventListener('pointerup', unlockVoice, true);
 document.addEventListener('click', unlockVoice, true);
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden') visible = false;
+  if (e.data && e.data.type === 'shown') visible = true;
+});
 
 /* ---------- estado ---------- */
 const TMIN = 34, TMAX = 95;
@@ -276,7 +303,7 @@ try {
 } catch (_) {}
 const save = () => { try { localStorage.setItem('lp-tol', tol.toFixed(1)); localStorage.setItem('lp-phase', phase); localStorage.setItem('lp-idx', JSON.stringify(idx)); } catch (_) {} };
 
-let L = null;              // nível atual
+let L = null, loads = 0;              // nível atual
 let segs = [];             // [{s:[{x,y,l}], len}]
 let seg = 0, si = 0;       // segmento e índice da amostra onde o traço está
 let drawn = 0;             // comprimento total já desenhado (cor do arco-íris)
@@ -301,6 +328,7 @@ function shapeD(pts){ return pts.map((p, i) => i ? (p.length > 2 ? `Q${p[2]} ${p
 /* ---------- montar o nível ---------- */
 function load(){
   clearTimeout(nextTimer); timers.forEach(clearTimeout); timers = [];
+  round = loads++;                                 // misturado: cada desenho numa língua
   L = PHASES[phase][idx[phase] % PHASES[phase].length];
   segs = []; for (let i = 1; i < L.pts.length; i++){ const s = sample(L.pts[i - 1], L.pts[i]); segs.push({s, len:s[s.length - 1].l}); }
   seg = 0; si = 0; drawn = 0; active = null; off = false; offCount = 0; finished = false; started = false; chunk = null;
@@ -325,7 +353,7 @@ function load(){
   }
   drawRoad(); placeHead();
   $('#phase').innerHTML = PHASE_ICON[phase];
-  timers.push(setTimeout(() => { if (L.kind === 'path') say(L.intro); else say('Liga os pontinhos!'); }, 500));
+  timers.push(setTimeout(() => { if (L.kind === 'path') say(tr(L.intro)); else say(T('Liga os pontinhos!', 'Connect the dots!')); }, 500));
 }
 function drawRoad(){
   const r = $('#road'); r.innerHTML = '';
@@ -389,14 +417,14 @@ board.addEventListener('pointerdown', e => {
   const p = toSvg(e), h = headPt();
   if (Math.hypot(p.x - h.x, p.y - h.y) > Math.max(70, tol * 1.4)){
     const m = $('#headMark').firstElementChild; if (m){ m.classList.remove('nudge'); void m.getBoundingClientRect(); m.classList.add('nudge'); }
-    if (performance.now() - lastHelp > 5000){ lastHelp = performance.now(); say('Começa aqui!'); }
+    if (performance.now() - lastHelp > 5000){ lastHelp = performance.now(); say(T('Começa aqui!', 'Start here!')); }
     return;
   }
   active = e.pointerId; off = false;
   try { board.setPointerCapture(e.pointerId); } catch (_) {}
   if (!started){
     started = true; lastPt = null; addPoint(h);
-    if (L.kind === 'dots'){ gotDot(0); say('um'); }
+    if (L.kind === 'dots'){ gotDot(0); say(T('um', 'one')); }
   }
   lastPt = headPt();
   placeHead(); move(e);
@@ -414,7 +442,7 @@ function advance(p){
     const d = Math.hypot(s[i].x - p.x, s[i].y - p.y); if (d < bd){ bd = d; best = i; }
   }
   if (bd > tol){                                  // saiu da estradinha: o traço espera
-    if (!off){ off = true; offCount++; hum(false); if (offCount % 3 === 0 && performance.now() - lastHelp > 8000){ lastHelp = performance.now(); say('Volta pra estradinha!'); } }
+    if (!off){ off = true; offCount++; hum(false); if (offCount % 3 === 0 && performance.now() - lastHelp > 8000){ lastHelp = performance.now(); say(T('Volta pra estradinha!', 'Stay on the path!')); } }
     return;
   }
   off = false;
@@ -434,7 +462,7 @@ function reached(){
   if (L.kind === 'dots'){
     const di = closed && k === L.pts.length - 1 ? 0 : k;
     gotDot(di);
-    if (!(closed && k === L.pts.length - 1)) say(NUM[k] || '');
+    if (!(closed && k === L.pts.length - 1)) say(T(NUM[k], NUM_EN[k]));
   }
   if (k >= L.pts.length - 1){ complete(); return; }
   seg++; si = 0; drawRoad(); placeHead();
@@ -463,12 +491,12 @@ function complete(){
   timers.push(setTimeout(() => {
     if (L.kind === 'dots') $('#anim').setAttribute('class', 'a-' + L.anim);
     else document.querySelectorAll('.actor-in').forEach(a => a.classList.add('happy'));
-    sndYay(); floaty(8); say(L.say);
+    sndYay(); floaty(8); say(tr(L.say));
   }, 350));
   timers.push(setTimeout(() => $('#next').classList.add('show'), 1800));
   nextTimer = setTimeout(load, 12000);
 }
-function replay(){ sndYay(); floaty(5); say(L.say); }
+function replay(){ sndYay(); floaty(5); say(tr(L.say)); }
 const STAR = `<svg viewBox="0 0 48 48"><path d="M24 3L30 17L45 18L33 28L37 43L24 35L11 43L15 28L3 18L18 17Z" fill="#FFD21F" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 const HEART = `<svg viewBox="0 0 48 48"><path d="M24 42C10 32 4 24 6 15C8 7 18 5 24 13C30 5 40 7 42 15C44 24 38 32 24 42Z" fill="#FF6FB1" stroke="#2B2320" stroke-width="2.5"/></svg>`;
 function floaty(n){
@@ -500,8 +528,7 @@ $('#home').addEventListener('pointerdown', e => {
   else location.href = 'index.html';
 });
 addEventListener('message', e => {
-  if (e.data && e.data.type === 'hidden'){ visible = false; hum(false); try { speechSynthesis.cancel(); } catch (_) {} }
-  if (e.data && e.data.type === 'shown') visible = true;
+  if (e.data && e.data.type === 'hidden'){ hum(false); try { speechSynthesis.cancel(); } catch (_) {} }
 });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});

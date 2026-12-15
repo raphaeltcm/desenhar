@@ -140,6 +140,11 @@ const FOODS = {
     <path d="M70 8Q74 2 70 -4M80 12Q86 6 82 0" fill="none" stroke="#9BD86B" stroke-width="3" stroke-linecap="round"/>`}
 };
 const NAMES = Object.keys(FOODS);
+const EN = {'maçã':['apple', 'an apple'], 'banana':['banana', 'a banana'], 'uva':['grapes', 'grapes'], 'laranja':['orange', 'an orange'],
+  'morango':['strawberry', 'a strawberry'], 'melancia':['watermelon', 'watermelon'], 'limão':['lemon', 'a lemon'], 'cenoura':['carrot', 'a carrot'],
+  'brócolis':['broccoli', 'broccoli'], 'pão':['bread', 'bread'], 'ovo frito':['fried egg', 'a fried egg'], 'biscoito':['cookie', 'a cookie'],
+  'queijo':['cheese', 'cheese'], 'meia':['sock', 'a sock']};
+const wantText = (alt) => T((alt ? 'Eu quero ' : 'Quero ') + want + '!', alt ? 'Can I have ' + EN[want][1] + '?' : 'I want ' + EN[want][1] + '!');
 const EDIBLE = NAMES.filter(n => FOODS[n].k !== 'sock');
 const fruitSvg = n => `<svg viewBox="0 0 100 100">${FOODS[n].s}</svg>`;
 
@@ -264,36 +269,49 @@ const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => 
 const sndSpit = () => { noise(.12, .35, 2200, 1.2); sweep([[0, 900], [.12, 260]], .16, .22, 'square', 2200); };
 const sndScrub = () => noise(.07, .16, 2800 + Math.random() * 1200, .7);
 const sndDing = () => sweep([[0, 1567.98], [.05, 2093]], .22, .14, 'triangle');
-let ptVoice = null;
-function pickVoice(){ try { ptVoice = speechSynthesis.getVoices().find(v => /pt(-|_)BR/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^pt/i.test(v.lang)) || null; } catch (_) {} }
+let ptVoice = null, enVoice = null;
+function pickVoice(){
+  try {
+    const v = speechSynthesis.getVoices();
+    ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null;
+    enVoice = v.find(x => /en(-|_)US/i.test(x.lang) && /samantha/i.test(x.name)) || v.find(x => /en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+  } catch (_) {}
+}
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* língua escolhida na tela inicial: 'pt', 'en' ou 'mix' (misturado: alterna a cada rodada) */
+let round = 0;
+function langMode(){ try { const m = localStorage.getItem('cantinho-lang'); return m === 'en' || m === 'mix' ? m : 'pt'; } catch (_) { return 'pt'; } }
+const lang = () => { const m = langMode(); return m === 'mix' ? (round % 2 ? 'en' : 'pt') : m; };
+const T = (pt, en) => lang() === 'en' ? en : pt;
 /* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
-let heard = false, lastUnlock = 0, pendingText = null, pendingAt = 0, visible = true;
-function speakNow(text){
+let heard = false, lastUnlock = 0, pendingText = null, pendingLang = 'pt', pendingAt = 0, visible = true;
+function speakNow(text, lg){
   const ss = speechSynthesis;
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; if (ptVoice) u.voice = ptVoice; u.rate = .95; u.pitch = Math.min(2, M.pitch);
+  const u = new SpeechSynthesisUtterance(text), en = lg === 'en', v = en ? enVoice : ptVoice;
+  u.lang = en ? 'en-US' : 'pt-BR'; if (v) u.voice = v; u.rate = en ? .88 : .95; u.pitch = Math.min(2, M.pitch);
   u.onstart = () => { heard = true; };
   try { ss.resume(); } catch (_) {}
   if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
   else ss.speak(u);
 }
 function say(text){
-  if (!('speechSynthesis' in window) || !visible) return;
-  pendingText = text; pendingAt = performance.now();
-  try { speakNow(text); } catch (_) {}
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lang(); pendingAt = performance.now();
+  try { speakNow(text, pendingLang); } catch (_) {}
 }
 function unlockVoice(){
   if (heard || !('speechSynthesis' in window)) return;
   const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
   if (speechSynthesis.speaking || speechSynthesis.pending) return;
-  try {
-    if (pendingText && performance.now() - pendingAt < 3000) speakNow(pendingText);
-    else { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.onstart = () => { heard = true; }; speechSynthesis.speak(u); }
-  } catch (_) {}
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText, pendingLang); } catch (_) {}
 }
 document.addEventListener('touchend', unlockVoice, true);
 document.addEventListener('pointerup', unlockVoice, true);
 document.addEventListener('click', unlockVoice, true);
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden') visible = false;
+  if (e.data && e.data.type === 'shown') visible = true;
+});
 
 /* ---------- o monstrinho ---------- */
 let open = 0, busy = false, grinning = false, eaten = 0;
@@ -357,7 +375,7 @@ $('#swap').addEventListener('pointerdown', e => {
   mIdx = (mIdx + 1) % MONSTERS.length;
   try { localStorage.setItem('mc-monster', MONSTERS[mIdx].id); } catch (_) {}
   svg.classList.remove('happy', 'sour', 'poof'); buildMonster(); void svg.getBoundingClientRect(); svg.classList.add('poof');
-  sndGiggle(); wave(); say('Oi!');
+  sndGiggle(); wave(); say(T('Oi!', 'Hi!'));
 });
 
 /* ---------- cesta ---------- */
@@ -397,14 +415,14 @@ function askFruit(){
 }
 function remind(text){
   const b = $('#bubble'); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
-  say(text || 'Quero ' + want + '!'); lastAsk = performance.now();
+  say(text || wantText()); lastAsk = performance.now();
   if (!busy) wave();
 }
 setInterval(() => {                                // lembra o pedido de tempos em tempos
-  if (brush && visible && !document.hidden && !brush.off && performance.now() - lastAct > 7000){ lastAct = performance.now(); say('Escova os meus dentes!'); wave(); return; }
+  if (brush && visible && !document.hidden && !brush.off && performance.now() - lastAct > 7000){ lastAct = performance.now(); say(T('Escova os meus dentes!', 'Brush my teeth!')); wave(); return; }
   if (!visible || document.hidden || busy || drags.size || brush) return;
   const now = performance.now();
-  if (want && now - lastAsk > 8000 && now - lastAct > 3000) remind(Math.random() < .5 ? 'Quero ' + want + '!' : 'Eu quero ' + want + '!');
+  if (want && now - lastAsk > 8000 && now - lastAct > 3000) remind(wantText(Math.random() < .5));
   else if (!want && now - lastAct > 6000 && now - lastAsk > 6000) askFruit();
 }, 1000);
 $('#bubble').addEventListener('pointerdown', e => { e.preventDefault(); audio(); if (want) remind(); });
@@ -416,7 +434,7 @@ function grab(e, it){
   if (busy || [...drags.values()].includes(it)) return;
   drags.set(e.pointerId, it); it.el.classList.add('drag');
   try { it.el.setPointerCapture(e.pointerId); } catch (_) {}
-  sndPick(); say(it.name); lastAct = performance.now();
+  sndPick(); say(T(it.name, EN[it.name][0])); lastAct = performance.now();
   move(e);
 }
 function move(e){
@@ -472,25 +490,27 @@ async function eat(it){
   if (food.k === 'sour'){                           // careta de azedo!
     mood('sour'); setMouth(0); sndSour(); await wait(1100); mood(null); sndGiggle(); await wait(500);
     if (isWanted){                                 // pediu limão e ganhou: careta, mas também festa
-      mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say('Ehh! Obrigado!');
+      mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say(T('Ehh! Obrigado!', 'Yay! Thank you!'));
       want = null; sinceWant = 0; $('#bubble').classList.remove('show');
       await wait(1300); mood(null);
     }
   } else if (isWanted){
-    mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say('Ehh! Obrigado!');
+    mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 8); say(T('Ehh! Obrigado!', 'Yay! Thank you!'));
     want = null; sinceWant = 0; $('#bubble').classList.remove('show');
     await wait(1300); mood(null);
   } else if (food.k === 'treat'){                   // biscoito: festa!
     mood('happy'); jump(); wave(); sndYay(); floaty(STAR, 6); await wait(1200); mood(null);
   } else {
     mood('happy'); wave(); sndYum(); floaty(HEART, 4); await wait(1000); mood(null);
-    if (want){ await wait(200); remind('Hmm! Mas eu quero ' + want + '!'); }
+    if (want){ await wait(200); remind(T('Hmm! Mas eu quero ' + want + '!', 'Yummy! But I want ' + EN[want][1] + '!')); }
+    else if (Math.random() < .5) say(T('Hmm, que delícia!', 'Yummy!'));
   }
   if (eaten % 6 === 0){                            // barriga cheia: arroto! depois, escovar os dentes
     await wait(200); await anim(0, .55, 150, setMouth); sndBurp(); await wait(700); await anim(.55, 0, 150, setMouth);
     mood('happy'); sndGiggle(); await wait(900); mood(null);
     belly.style.transform = 'scale(1)';
     await brushTeeth();
+    round++;                                       // misturado: troca de língua a cada rodada
   }
   busy = false;
   lastAct = performance.now();
@@ -510,7 +530,7 @@ function brushTeeth(){
     }).join('');
     $('#foam').innerHTML = '';
     grinning = true; setMouth(0);
-    say('Escova os meus dentes?'); lastAct = performance.now();
+    say(T('Escova os meus dentes?', 'Can you brush my teeth?')); lastAct = performance.now();
     const el = document.createElement('div'); el.className = 'brush';
     el.innerHTML = `<svg viewBox="0 0 220 90">
       <rect x="70" y="38" width="146" height="18" rx="9" fill="#FF6FB1" ${S}/><circle cx="198" cy="47" r="4" fill="#fff"/>
@@ -566,7 +586,7 @@ function brushMove(e){
     if (Math.hypot(dx, dy) > 22) continue;
     const lv = (+(d.dataset.lv || 1)) - moved * .0075;
     d.dataset.lv = lv; d.style.opacity = Math.max(0, lv).toFixed(2);
-    if (lv <= .05){ d.remove(); sndDing(); const left = document.querySelectorAll('.dirt').length; if (left === 6) say('Isso! Mais um pouquinho!'); else if (left === 2) say('Quase!'); }
+    if (lv <= .05){ d.remove(); sndDing(); const left = document.querySelectorAll('.dirt').length; if (left === 6) say(T('Isso! Mais um pouquinho!', 'Good job! A little more!')); else if (left === 2) say(T('Quase!', 'Almost!')); }
   }
   if (!document.querySelector('.dirt')) brushDone();
 }
@@ -578,7 +598,7 @@ async function brushDone(){
   look(null);
   await wait(250);
   grinning = false; $('#foam').innerHTML = ''; setMouth(0);
-  mood('happy'); jump(); wave(); sndYay(); floaty(SPARK, 10); say('Dentes limpinhos!');
+  mood('happy'); jump(); wave(); sndYay(); floaty(SPARK, 10); say(T('Dentes limpinhos!', 'Clean teeth!'));
   await wait(1500); mood(null);
   document.body.classList.remove('brushing');
   b.done();
@@ -597,8 +617,8 @@ $('#home').addEventListener('pointerdown', e => {
   else location.href = 'index.html';
 });
 addEventListener('message', e => {
-  if (e.data && e.data.type === 'hidden'){ visible = false; try { speechSynthesis.cancel(); } catch (_) {} }
-  if (e.data && e.data.type === 'shown'){ visible = true; lastAct = performance.now(); }
+  if (e.data && e.data.type === 'hidden'){ try { speechSynthesis.cancel(); } catch (_) {} }
+  if (e.data && e.data.type === 'shown') lastAct = performance.now();
 });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});

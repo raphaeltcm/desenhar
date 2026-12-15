@@ -117,10 +117,10 @@ const r1 = v => Math.round(v * 10) / 10;
 
 /* ---------- cores ---------- */
 const COLORS = [
-  {id:'rainbow', n:'Arco-íris'},
-  {id:'#E8333A', n:'Vermelho'}, {id:'#FF8A1F', n:'Laranja'}, {id:'#FFD21F', n:'Amarelo'},
-  {id:'#2DB84B', n:'Verde'}, {id:'#2F7CF6', n:'Azul'}, {id:'#8E4FE0', n:'Roxo'},
-  {id:'#FF6FB1', n:'Rosa'}, {id:'#8B5A2B', n:'Marrom'}, {id:'#2B2B2B', n:'Preto'}
+  {id:'rainbow', n:'Arco-íris', en:'Rainbow'},
+  {id:'#E8333A', n:'Vermelho', en:'Red'}, {id:'#FF8A1F', n:'Laranja', en:'Orange'}, {id:'#FFD21F', n:'Amarelo', en:'Yellow'},
+  {id:'#2DB84B', n:'Verde', en:'Green'}, {id:'#2F7CF6', n:'Azul', en:'Blue'}, {id:'#8E4FE0', n:'Roxo', en:'Purple'},
+  {id:'#FF6FB1', n:'Rosa', en:'Pink'}, {id:'#8B5A2B', n:'Marrom', en:'Brown'}, {id:'#2B2B2B', n:'Preto', en:'Black'}
 ];
 const RB = ['#E8333A','#FF8A1F','#FFD21F','#2DB84B','#2F7CF6','#8E4FE0'];
 const RB_GRAD = 'conic-gradient(#E8333A,#FF8A1F,#FFD21F,#2DB84B,#2F7CF6,#8E4FE0,#E8333A)';
@@ -233,6 +233,8 @@ $('#palette').addEventListener('pointerdown', e => {
   e.preventDefault(); state.color = b.dataset.c;
   if (state.tool === 'eraser') state.tool = 'pen';
   syncUI();
+  if (performance.now() - roundAt > 180000) nextRound();          // misturado: troca a língua de tempos em tempos
+  const c = COLORS.find(x => x.id === state.color); if (c) say(T(c.n, c.en));
 });
 document.querySelectorAll('.size').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault(); state.size = +b.dataset.i; syncUI();
@@ -268,6 +270,51 @@ function audio(){
   return ac;
 }
 try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+
+/* ---------- voz: nome das cores ---------- */
+let ptVoice = null, enVoice = null;
+function pickVoice(){
+  try {
+    const v = speechSynthesis.getVoices();
+    ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null;
+    enVoice = v.find(x => /en(-|_)US/i.test(x.lang) && /samantha/i.test(x.name)) || v.find(x => /en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+  } catch (_) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* língua escolhida na tela inicial: 'pt', 'en' ou 'mix' (misturado: alterna a cada rodada) */
+let round = 0, roundAt = performance.now();
+function langMode(){ try { const m = localStorage.getItem('cantinho-lang'); return m === 'en' || m === 'mix' ? m : 'pt'; } catch (_) { return 'pt'; } }
+const lang = () => { const m = langMode(); return m === 'mix' ? (round % 2 ? 'en' : 'pt') : m; };
+const T = (pt, en) => lang() === 'en' ? en : pt;
+/* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
+let heard = false, lastUnlock = 0, pendingText = null, pendingLang = 'pt', pendingAt = 0, visible = true;
+function speakNow(text, lg){
+  const ss = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text), en = lg === 'en', v = en ? enVoice : ptVoice;
+  u.lang = en ? 'en-US' : 'pt-BR'; if (v) u.voice = v; u.rate = en ? .88 : .95; u.pitch = 1.2;
+  u.onstart = () => { heard = true; };
+  try { ss.resume(); } catch (_) {}
+  if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
+  else ss.speak(u);
+}
+function say(text){
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lang(); pendingAt = performance.now();
+  try { speakNow(text, pendingLang); } catch (_) {}
+}
+function unlockVoice(){
+  if (heard || !('speechSynthesis' in window)) return;
+  const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
+  if (speechSynthesis.speaking || speechSynthesis.pending) return;
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText, pendingLang); } catch (_) {}
+}
+document.addEventListener('touchend', unlockVoice, true);
+document.addEventListener('pointerup', unlockVoice, true);
+document.addEventListener('click', unlockVoice, true);
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden') visible = false;
+  if (e.data && e.data.type === 'shown') visible = true;
+});
 function sweep(type, f0, f1, dur, vol, delay = 0){
   const a = audio(); if (!a) return;
   const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
@@ -631,8 +678,10 @@ function wipe(){
   baseDirty = false;
 }
 const hasDrawing = () => actions.length > 0 || baseDirty;
+function nextRound(){ round++; roundAt = performance.now(); }
 function clearAll(){
   if (!hasDrawing()) return;
+  nextRound();
   lastCleared = snapshot(); wipe(); redraw(); poof();
 }
 function undo(){
@@ -677,6 +726,7 @@ const sheet = $('#sheet');
 $('#pagesBtn').addEventListener('pointerdown', e => { e.preventDefault(); sheet.hidden = false; });
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
+  nextRound();
   const next = PAGES.find(p => p.id === b.dataset.p) || null;
   sheet.hidden = true;
   if (next === page && !hasDrawing()) return;
