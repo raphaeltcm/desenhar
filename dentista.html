@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#E6F6FB">
+<title>Dentista do Monstrinho</title>
+<meta name="claude:search" content="Jogo de dentista para criança pequena no iPad: o monstrinho comilão senta na cadeira com a boca aberta e a criança é a doutora. Ela arrasta 5 instrumentos da bandeja: espelhinho que mostra os bichinhos da cárie, escova com pasta que gruda nos dentes, faz espuma, tira as manchinhas, espanta os bichinhos e deixa cada dente branquinho e brilhando, fio dental que tira comida presa entre os dentes, jatinho de água que estoura a espuma e massinha colorida que tapa os buraquinhos. O próximo instrumento fica piscando, a voz diz os nomes em português ou inglês e no final ele agradece e ela ganha uma figurinha.">
+<style>
+/* VOICE: consultório alegre e sem medo; a criança é a doutora. Nada para ler.
+   IDEA: o monstrinho bem de perto, boca aberta, e uma bandeja de instrumentos coloridos.
+   PICTURE: rosto grande ocupando a tela; a bandeja branca embaixo com 8 instrumentos.
+   COLOUR and TYPE: azul-clarinho de consultório #E6F6FB, dentes creme que ficam branquinhos, instrumentos em cores puras.
+   LAYOUT: rosto em cima, bandeja fixa embaixo, figurinhas no canto de cima à direita. */
+:root{color-scheme:light;--bg:#E6F6FB;--ink:#3B2F2A;--btn:min(64px,9vmin);--tool:min(15vw,13vh,124px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;touch-action:none;font-family:-apple-system,system-ui,sans-serif}
+body{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#F4FCFF 0,#E6F6FB 55%,#D3EEF7 100%)}
+button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;outline:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:var(--btn);height:var(--btn);border-radius:50%;background:#fff;
+  display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.13)}
+#home svg{width:58%;height:58%;pointer-events:none}
+#stickers{position:fixed;z-index:30;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));height:var(--btn);padding:0 18px 0 10px;border-radius:999px;background:#fff;
+  display:flex;align-items:center;gap:8px;font-weight:900;font-size:clamp(20px,3.4vmin,30px);color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.13)}
+#stickers svg{height:80%;aspect-ratio:1}
+#stickers.bump{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{40%{transform:scale(1.3)}}
+#face{--ft:calc(max(16px,env(safe-area-inset-top)) + var(--btn) * .3);--fb:calc(var(--tool) + 58px + env(safe-area-inset-bottom));
+  position:fixed;left:0;top:var(--ft);width:100%;height:calc(100% - var(--ft) - var(--fb));overflow:visible}
+#face *{pointer-events:none}
+.eye,.gb,.food,.sp,#head,.hole,.tooth{transform-box:fill-box;transform-origin:50% 50%}
+.eye.blink{animation:blink .18s ease-in-out}
+@keyframes blink{50%{transform:scaleY(.08)}}
+.happyEye{display:none}
+#face.happy .eye{display:none}
+#face.happy .happyEye{display:inline}
+#face.giggle #head{animation:gig .12s linear 6}
+@keyframes gig{25%{transform:translate(-3px,1px)}75%{transform:translate(3px,-1px)}}
+.germ .gb{transition:opacity .35s ease,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.germ.hidden .gb{opacity:0;transform:scale(.2)}
+.germ:not(.hidden) .gb{animation:wig 1s ease-in-out infinite}
+@keyframes wig{50%{transform:rotate(10deg) scale(1.06)}}
+.germ.flee .gb{animation:flee .8s ease-in forwards}
+@keyframes flee{30%{transform:translateY(-30px) scale(1.2)}100%{transform:translate(60px,-160px) scale(.3);opacity:0}}
+.hole{transition:opacity .4s ease}
+.hole.hidden{opacity:0}
+.food.out{animation:fout .7s ease-in forwards}
+@keyframes fout{30%{transform:translateY(-24px) rotate(30deg) scale(1.2)}100%{transform:translate(-80px,-140px) rotate(200deg) scale(.4);opacity:0}}
+.sp{animation:sp 1.2s ease-in-out infinite}
+@keyframes sp{50%{transform:scale(.6) rotate(20deg);opacity:.6}}
+.puff{animation:puff .9s ease-out forwards}
+@keyframes puff{to{transform:translateY(-30px) scale(.3);opacity:0}}
+.tooth{transition:fill .4s ease}
+/* bandeja */
+#tray{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:min(1.4vw,12px);padding:12px 16px;
+  border-radius:30px;background:#fff;box-shadow:0 8px 22px rgba(40,90,110,.18),inset 0 -6px 0 rgba(0,0,0,.05)}
+.tool{width:var(--tool);height:var(--tool);border-radius:22px;background:#F1F8FB;display:grid;place-items:center;position:relative;transition:transform .15s ease}
+.tool svg{width:92%;height:92%;pointer-events:none;overflow:visible}
+.tool.glow{background:#FFF4C2;box-shadow:0 0 0 4px #FFD21F;animation:tglow 1s ease-in-out infinite}
+@keyframes tglow{50%{transform:translateY(-6px) scale(1.06)}}
+.tool.using{opacity:.25}
+.tool.done::after{content:"";position:absolute;right:-4px;top:-4px;width:26%;height:26%;border-radius:50%;background:#2DB84B center/62% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 13l4 4L19 7' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow:0 0 0 3px #fff}
+#layer{position:fixed;inset:0;pointer-events:none;z-index:25}
+.ftool{position:absolute;left:0;top:0;filter:drop-shadow(0 10px 8px rgba(0,0,0,.25))}
+.ftool svg{width:100%;height:100%;overflow:visible}
+#again{position:fixed;z-index:30;right:max(22px,env(safe-area-inset-right));top:50%;width:calc(var(--btn) * 1.6);height:calc(var(--btn) * 1.6);margin-top:calc(var(--btn) * -.8);border-radius:50%;
+  background:#2DB84B;display:none;place-items:center;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 6px 14px rgba(0,0,0,.2);animation:hop 1s ease-in-out infinite}
+#again.show{display:grid}
+#again svg{width:50%;height:50%;pointer-events:none}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.jet{animation:jet .26s linear forwards}
+@keyframes jet{to{opacity:0;transform:translateY(10px)}}
+.float{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:26;animation:up 1.4s ease-out forwards}
+@keyframes up{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-170px) scale(1.1);opacity:0}}
+.sticker{position:fixed;z-index:40;width:140px;height:140px;margin:-70px 0 0 -70px;pointer-events:none;transition:transform 1s cubic-bezier(.5,-0.3,.4,1),opacity .3s ease 1s}
+.sticker svg{width:100%;height:100%}
+</style>
+<button id="home" aria-label="Início"><svg viewBox="0 0 48 48"><path d="M8 23L24 9l16 14" fill="none" stroke="#3B2F2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v18a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V21L24 12z" fill="#FFB347"/><rect x="20" y="29" width="8" height="12" rx="2" fill="#8B5A2B"/></svg></button>
+<div id="stickers" aria-label="Figurinhas"><span id="stIcon"></span><span id="stN">0</span></div>
+<svg id="face" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" stroke="#2B2320" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></svg>
+<div id="tray"></div>
+<div id="layer"></div>
+<button id="again" aria-label="Próximo paciente"><svg viewBox="0 0 48 48"><path d="M14 8L38 24L14 40Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></button>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const r1 = v => Math.round(v * 10) / 10;
+const NS = 'http://www.w3.org/2000/svg';
+const face = $('#face');
+const S = 'stroke="#2B2320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- os pacientes (os mesmos monstrinhos do Comilão, bem de perto) ---------- */
+function furPath(cx, cy, rx, ry, n = 56, amp = .05){
+  let d = '';
+  for (let k = 0; k < n; k++){ const a = k / n * Math.PI * 2, s = k % 2 ? 1 + amp : 1; d += (k ? 'L' : 'M') + r1(cx + Math.cos(a) * rx * s) + ' ' + r1(cy + Math.sin(a) * ry * s); }
+  return d + 'Z';
+}
+const MON = [
+  {id:'verde', c:'#3CC7B0', d:'#2BA896', pitch:1.25, vf:1, eyes:[[140, 120, 36], [260, 120, 36]],
+   top:`<path d="M96 100Q68 34 100 16Q112 60 136 84Z" fill="#FFD21F"/><path d="M304 100Q332 34 300 16Q288 60 264 84Z" fill="#FFD21F"/>`},
+  {id:'rosa', c:'#FF8FC2', d:'#E86AA4', pitch:1.6, vf:1.25, eyes:[[200, 110, 48]],
+   top:`<path d="M168 64Q156 32 128 14M232 64Q244 32 272 14" fill="none" stroke-width="6"/><circle cx="128" cy="14" r="14" fill="#FFD21F"/><circle cx="272" cy="14" r="14" fill="#FFD21F"/>`},
+  {id:'roxo', c:'#9B6BE8', d:'#7C4FD0', pitch:.8, vf:.78, fur:true, eyes:[[150, 122, 32], [250, 122, 32]],
+   top:`<path d="M106 100Q60 72 74 22Q90 64 134 86Z" fill="#fff"/><path d="M294 100Q340 72 326 22Q310 64 266 86Z" fill="#fff"/>`},
+  {id:'azul', c:'#4FA3F0', d:'#3584D6', pitch:1.05, vf:1.1, eyes:[[122, 134, 28], [200, 94, 30], [278, 134, 28]],
+   top:`<path d="M110 94Q98 62 118 52Q130 74 138 84Z" fill="#FF8A1F"/><path d="M290 94Q302 62 282 52Q270 74 262 84Z" fill="#FF8A1F"/>`}
+];
+const MOUTH_D = 'M70 200Q200 165 330 200Q334 365 200 372Q66 365 70 200Z';
+const arcY = x => { const t = (x - 70) / 260; return 200 - 70 * t * (1 - t); };
+const TEETH = [];
+for (let i = 0; i < 8; i++){ const x = 87 + i * 28.6, cx = x + 13; TEETH.push({x, y:r1(arcY(cx) - 6), w:26, h:48, cx, cy:r1(arcY(cx) + 18), up:true}); }
+for (let i = 0; i < 8; i++){ const x = 107.3 + i * 23.5; TEETH.push({x, y:290, w:21, h:42, cx:x + 10.5, cy:311, up:false}); }
+const GAPS = [];
+for (let i = 0; i < 7; i++){ const t = TEETH[i]; GAPS.push([r1(t.x + t.w + 1.3), r1(arcY(t.x + t.w) + 34)]); }
+for (let i = 8; i < 15; i++){ const t = TEETH[i]; GAPS.push([r1(t.x + t.w + 1.25), 296]); }
+
+/* ---------- comidinhas presas e bichinhos ---------- */
+const FOOD = [
+  `<circle cx="-4" cy="-3" r="6" fill="#FFF6D8" ${S}/><circle cx="4" cy="-4" r="6" fill="#FFF6D8" ${S}/><circle cx="0" cy="4" r="6.5" fill="#FFF6D8" ${S}/><circle cx="1" cy="0" r="3" fill="#FFD21F"/>`,
+  `<path d="M-9 6Q-10 -10 8 -9Q10 8 -9 6Z" fill="#7CCB4A" ${S}/><path d="M-7 4L5 -6" stroke="#4E9A2A" stroke-width="2"/>`,
+  `<path d="M-8 -6L9 -4L6 8L-7 6Z" fill="#C98B4E" ${S}/><circle cx="-1" cy="0" r="1.8" fill="#5A3A1E"/><circle cx="3" cy="3" r="1.5" fill="#5A3A1E"/>`,
+  `<ellipse cx="0" cy="0" rx="6" ry="8" fill="#FFD21F" ${S}/>`,
+  `<circle cx="0" cy="0" r="7" fill="#5DBB3E" ${S}/><circle cx="-2" cy="-2" r="2" fill="#fff" opacity=".6"/>`
+];
+const GERM = `<path d="M0 -15Q6 -21 9 -13Q17 -14 15 -6Q22 0 15 6Q18 14 9 13Q6 21 0 15Q-6 21 -9 13Q-18 14 -15 6Q-22 0 -15 -6Q-17 -14 -9 -13Q-6 -21 0 -15Z" fill="#7BD36B" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="-5" cy="-3" r="4.2" fill="#fff" stroke="#2B2320" stroke-width="1.6"/><circle cx="5" cy="-3" r="4.2" fill="#fff" stroke="#2B2320" stroke-width="1.6"/>
+  <circle cx="-4.4" cy="-2.4" r="2" fill="#2B2320"/><circle cx="5.6" cy="-2.4" r="2" fill="#2B2320"/><path d="M-5 6Q0 10 5 6" fill="none" stroke="#2B2320" stroke-width="2" stroke-linecap="round"/>`;
+const SPARK = (x, y, s = 1) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${s})"><path class="sp" d="M0 -10Q1.5 -1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5 -10 0Q-1.5 -1.5 0 -10Z" fill="#fff" stroke="#FFD21F" stroke-width="2"/></g>`;
+
+/* ---------- instrumentos (desenhados em pé e inclinados; a ponta é o que trabalha) ---------- */
+const tube = (d, c, w = 10) => `<path d="${d}" fill="none" stroke="#2B2320" stroke-width="${w + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const TOOLS = {
+  espelho:{pt:'espelho', art:'o espelho', en:'mirror', tip:[50, 30], svg:tube('M50 54V92', '#8E4FE0') +
+    `<circle cx="50" cy="30" r="24" fill="#C9D2DE" ${S}/><circle cx="50" cy="30" r="17" fill="#DDF3FF" ${S}/><path d="M40 24Q43 16 51 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`},
+  pasta:{pt:'pasta de dente', art:'a pasta de dente', en:'toothpaste', tip:[50, 6], svg:
+    `<rect x="35" y="32" width="30" height="52" rx="7" fill="#fff" ${S}/><path d="M34 84H66V92H34Z" fill="#E8333A" ${S}/><path d="M38 48H62M38 60H62" stroke="#2F7CF6" stroke-width="5"/>
+     <rect x="41" y="20" width="18" height="13" rx="3" fill="#2F7CF6" ${S}/><path d="M45 20L47 10H53L55 20Z" fill="#2F7CF6" ${S}/><path d="M50 10Q44 6 48 2Q54 0 54 5" fill="#9EF0E0" ${S}/>`},
+  escova:{pt:'escova', art:'a escova', en:'toothbrush', tip:[34, 24], svg:
+    `<rect x="44" y="44" width="13" height="50" rx="6.5" fill="#FF6FB1" ${S}/><rect x="45" y="6" width="12" height="44" rx="6" fill="#FF6FB1" ${S}/>
+     <rect x="26" y="8" width="20" height="32" rx="4" fill="#fff" ${S}/><path d="M28 14H44M28 21H44M28 28H44M28 35H44" stroke="#9ED8FF" stroke-width="3"/>
+     <path d="M27 9Q14 12 18 22Q13 30 27 38Z" fill="#9EF0E0" ${S}/><path d="M22 16Q19 22 22 28" stroke="#2F7CF6" stroke-width="2.5" fill="none"/>`},
+  fio:{pt:'fio dental', art:'o fio dental', en:'floss', tip:[50, 14], svg:tube('M50 54V92', '#22B8A8') + tube('M50 56L30 14M50 56L70 14', '#22B8A8', 8) +
+    `<path d="M30 14H70" stroke="#fff" stroke-width="3"/><path d="M30 14H70" stroke="#2B2320" stroke-width="1" opacity=".3"/>`},
+  agua:{pt:'água', art:'a água', en:'water', tip:[50, 8], svg:
+    `<rect x="44" y="78" width="12" height="16" rx="3" fill="#5E6B7A" ${S}/><rect x="36" y="34" width="28" height="46" rx="6" fill="#DDF3FF" ${S}/><rect x="39" y="50" width="22" height="27" rx="4" fill="#4FB8F0"/>
+     <path d="M45 34L47 8H53L55 34Z" fill="#C9D2DE" ${S}/><circle cx="62" cy="10" r="3" fill="#4FB8F0"/><circle cx="38" cy="14" r="2.5" fill="#4FB8F0"/>`},
+  sugador:{pt:'sugador', art:'o sugador', en:'suction', tip:[50, 9], svg:tube('M50 92Q50 70 50 42', '#9AA6B4', 13) +
+    `<path d="M41 44L45 8H55L59 44Z" fill="#9EE6C4" ${S}/><path d="M45 8H55" stroke="#2B2320" stroke-width="5" stroke-linecap="round"/>`},
+  massinha:{pt:'massinha', art:'a massinha', en:'filling', tip:[50, 22], svg:
+    `<rect x="44" y="34" width="12" height="60" rx="6" fill="#FFD21F" ${S}/><path d="M44 34L50 26L56 34Z" fill="#C9D2DE" ${S}/><circle class="mball" cx="50" cy="20" r="13" fill="#FF6FB1" ${S}/>`},
+  motor:{pt:'motorzinho de brilho', art:'o motorzinho de brilho', en:'shiny polisher', tip:[50, 14], svg:
+    `<path d="M40 40Q40 34 46 34H54Q60 34 60 40L62 90Q62 95 56 95H44Q38 95 38 90Z" fill="#E9F3FF" ${S}/><path d="M42 54H58M42 66H58" stroke="#8EC5FF" stroke-width="4"/>
+     <rect x="45" y="20" width="10" height="16" rx="3" fill="#C9D2DE" ${S}/><circle cx="50" cy="14" r="10" fill="#FF6FB1" ${S}/>
+     <path d="M66 8L68 13L73 14L68 16L66 21L64 16L59 14L64 13Z" fill="#FFD21F"/><path d="M30 20L31.5 23L35 24L31.5 25L30 28L28.5 25L25 24L28.5 23Z" fill="#FFD21F"/>`}
+};
+const ORDER = ['espelho', 'fio', 'escova', 'agua', 'massinha'];
+const TILT = -38;
+const rot = ([x, y]) => { const a = TILT * Math.PI / 180, dx = x - 50, dy = y - 50; return [50 + dx * Math.cos(a) - dy * Math.sin(a), 50 + dx * Math.sin(a) + dy * Math.cos(a)]; };
+const toolSvg = n => `<svg viewBox="0 0 100 100"><g transform="rotate(${TILT} 50 50)">${TOOLS[n].svg}</g></svg>`;
+$('#tray').innerHTML = ORDER.map(n => `<button class="tool" data-tool="${n}" aria-label="${TOOLS[n].pt}">${toolSvg(n)}</button>`).join('');
+const TOOTH_ICON = `<svg viewBox="0 0 48 48"><path d="M12 8Q18 4 24 8Q30 4 36 8Q44 14 40 26Q38 34 36 42Q34 46 31 42L28 32Q24 28 20 32L17 42Q14 46 12 42Q10 34 8 26Q4 14 12 8Z" fill="#fff" stroke="#2B2320" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M34 4L35.5 8L40 9L35.5 10.5L34 15L32.5 10.5L28 9L32.5 8Z" fill="#FFD21F"/></svg>`;
+$('#stIcon').innerHTML = TOOTH_ICON;
+
+/* ---------- som (sintetizado) ---------- */
+let ac = null, master = null, nbuf = null, bz = null, bzG = null;
+function audio(){
+  if (!ac){
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    ac = new AC(); master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
+    nbuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+try { if ('audioSession' in navigator) navigator.audioSession.type = 'playback'; } catch (_) {}
+function sweep(pts, dur, vol, type = 'sine', lp = 8000, vib = null, delay = 0){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(pts[0][1], t);
+  for (const [tt, fr] of pts.slice(1)) o.frequency.linearRampToValueAtTime(fr, t + tt);
+  if (vib){ const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
+  f.type = 'lowpass'; f.frequency.value = lp;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, dur * .2));
+  g.gain.setValueAtTime(vol, t + dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(dur, vol, freq, q = .8, delay = 0, type = 'bandpass', to = null){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = nbuf; f.type = type; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur); f.Q.value = q;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.03, dur * .3)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+const pick = () => sweep([[0, 520], [.08, 780]], .1, .16);
+const sndPeek = (k = 1) => [0, .09].forEach((d, i) => sweep([[0, 900 * k + i * 200], [.07, 1300 * k + i * 200]], .09, .13, 'square', 3000, null, d));
+const sndSquish = () => { noise(.12, .2, 900, 1.5, 0, 'bandpass', 400); };
+const sndScrub = () => noise(.07, .14, 2800 + Math.random() * 1200, .7);
+const sndDing = () => sweep([[0, 1568], [.05, 2093]], .22, .13, 'triangle');
+const sndPlop = () => sweep([[0, 260], [.1, 720]], .14, .24, 'sine');
+const sndSpray = () => noise(.14, .12, 4200, .6, 0, 'highpass');
+const sndSlurp = () => noise(.16, .16, 700 + Math.random() * 400, 2.5);
+const sndPlim = () => { sweep([[0, 1318.5]], .45, .16, 'triangle'); sweep([[0, 1975.5]], .45, .08, 'triangle', 8000, null, .07); };
+const sndShine = () => [1568, 2093, 2637].forEach((f, i) => sweep([[0, f]], .2, .07, 'sine', 9000, null, i * .05));
+const sndGiggle = () => [880, 784, 880, 698, 784].forEach((f, i) => sweep([[0, f * M.vf], [.06, f * 1.1 * M.vf]], .1, .18, 'sine', 8000, null, i * .1));
+const sndYay = () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => sweep([[0, f]], .45, .22, 'triangle', 8000, null, i * .08));
+function buzz(on){                                  // motorzinho de brilho: um zumbido fininho e alegre
+  const a = audio(); if (!a) return;
+  if (!bz){
+    bz = a.createOscillator(); bz.type = 'triangle'; bz.frequency.value = 640; bzG = a.createGain(); bzG.gain.value = 0;
+    const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 22; lg.gain.value = 60; l.connect(lg); lg.connect(bz.frequency); l.start();
+    const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2200;
+    bz.connect(f); f.connect(bzG); bzG.connect(master); bz.start();
+  }
+  bzG.gain.setTargetAtTime(on ? .06 : 0, a.currentTime, on ? .03 : .06);
+}
+let ptVoice = null, enVoice = null;
+function pickVoice(){
+  try {
+    const v = speechSynthesis.getVoices();
+    ptVoice = v.find(x => /pt(-|_)BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null;
+    enVoice = v.find(x => /en(-|_)US/i.test(x.lang) && /samantha/i.test(x.name)) || v.find(x => /en(-|_)US/i.test(x.lang)) || v.find(x => /^en/i.test(x.lang)) || null;
+  } catch (_) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (_) {}
+/* língua escolhida na tela inicial: 'pt', 'en' ou 'mix' (misturado: alterna a cada rodada) */
+let round = 0;
+function langMode(){ try { const m = localStorage.getItem('cantinho-lang'); return m === 'en' || m === 'mix' ? m : 'pt'; } catch (_) { return 'pt'; } }
+const lang = () => { const m = langMode(); return m === 'mix' ? (round % 2 ? 'en' : 'pt') : m; };
+const T = (pt, en) => lang() === 'en' ? en : pt;
+/* iPad: o Safari só libera a voz no fim de um toque e às vezes perde a fala quando uma interrompe a outra */
+let heard = false, lastUnlock = 0, pendingText = null, pendingLang = 'pt', pendingAt = 0, visible = true;
+function speakNow(text, lg){
+  const ss = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text), en = lg === 'en', v = en ? enVoice : ptVoice;
+  u.lang = en ? 'en-US' : 'pt-BR'; if (v) u.voice = v; u.rate = en ? .88 : .95; u.pitch = Math.min(2, M.pitch);
+  u.onstart = () => { heard = true; };
+  try { ss.resume(); } catch (_) {}
+  if (ss.speaking || ss.pending){ ss.cancel(); setTimeout(() => { try { ss.speak(u); } catch (_) {} }, 90); }
+  else ss.speak(u);
+}
+function say(text){
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lang(); pendingAt = performance.now();
+  try { speakNow(text, pendingLang); } catch (_) {}
+}
+function sayIn(text, lg){
+  if (!('speechSynthesis' in window) || !visible || !text) return;
+  pendingText = text; pendingLang = lg; pendingAt = performance.now();
+  try { speakNow(text, lg); } catch (_) {}
+}
+function unlockVoice(){
+  if (heard || !('speechSynthesis' in window)) return;
+  const now = performance.now(); if (now - lastUnlock < 500) return; lastUnlock = now;
+  if (speechSynthesis.speaking || speechSynthesis.pending) return;
+  try { if (pendingText && now - pendingAt < 3000) speakNow(pendingText, pendingLang); } catch (_) {}
+}
+document.addEventListener('touchend', unlockVoice, true);
+document.addEventListener('pointerup', unlockVoice, true);
+document.addEventListener('click', unlockVoice, true);
+addEventListener('message', e => {
+  if (e.data && e.data.type === 'hidden') visible = false;
+  if (e.data && e.data.type === 'shown') visible = true;
+});
+
+/* ---------- montar o paciente ---------- */
+let mIdx = 0, M = MON[0], stickers = 0;
+try { mIdx = Math.max(0, MON.findIndex(m => m.id === localStorage.getItem('dn-monster'))); stickers = +localStorage.getItem('dn-stickers') || 0; } catch (_) {}
+$('#stN').textContent = stickers;
+let teeth = [], germs = [], stains = [], food = [], pastes = [], foams = [], pool = 0, used = {}, finished = false, eyes = [];
+let fillI = 0, lastAct = performance.now(), lastSay = 0, lastGiggle = 0;
+const FILLS = ['url(#rb)', '#FF6FB1', '#2F7CF6', '#FFD21F', '#2DB84B', '#8E4FE0', '#FF8A1F'];
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function build(){
+  M = MON[mIdx]; finished = false; pool = 0; used = {}; fillI = 0;
+  const head = M.fur ? `<path d="${furPath(200, 262, 198, 228)}" fill="${M.c}"/>` : `<ellipse cx="200" cy="262" rx="198" ry="228" fill="${M.c}"/>`;
+  const happy = M.eyes.map(([x, y, r]) => `M${r1(x - r * .7)} ${y + 8}Q${x} ${r1(y - r * .85)} ${r1(x + r * .7)} ${y + 8}`).join('');
+  face.innerHTML = `<defs><clipPath id="mclip"><path d="${MOUTH_D}"/></clipPath>
+      <linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8333A"/><stop offset=".25" stop-color="#FFD21F"/><stop offset=".5" stop-color="#2DB84B"/><stop offset=".75" stop-color="#2F7CF6"/><stop offset="1" stop-color="#8E4FE0"/></linearGradient></defs>
+    <g id="head">${M.top}${head}
+      ${M.eyes.map(([x, y, r]) => `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle class="pup" cx="${x}" cy="${y + 4}" r="${r1(r * .45)}" fill="#2B2320" stroke="none"/><circle class="gl" cx="${r1(x + r * .18)}" cy="${y - 3}" r="${r1(r * .15)}" fill="#fff" stroke="none"/></g>`).join('')}
+      <path class="happyEye" d="${happy}" fill="none" stroke-width="9"/>
+      <circle cx="68" cy="205" r="22" fill="#FFA7C4" stroke="none"/><circle cx="332" cy="205" r="22" fill="#FFA7C4" stroke="none"/>
+      <ellipse cx="200" cy="170" rx="13" ry="8.5" fill="${M.d}" stroke-width="4"/>
+      <path d="${MOUTH_D}" fill="#7A1F3D"/>
+      <g clip-path="url(#mclip)">
+        <path d="M70 196Q200 160 330 196" fill="none" stroke="#FF8FB1" stroke-width="24"/>
+        <ellipse cx="200" cy="336" rx="96" ry="34" fill="#FF6F91" stroke="none"/>
+        <ellipse id="pool" cx="200" cy="300" rx="0" ry="0" fill="#7FD3FF" stroke="#4FB8F0" stroke-width="3" opacity=".85"/>
+        <path d="M92 352Q200 376 308 352" fill="none" stroke="#FF8FB1" stroke-width="30"/>
+        <g id="teeth">${TEETH.map((t, i) => `<rect class="tooth" data-i="${i}" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" rx="${t.up ? 8 : 7}" fill="#FFE2A0" stroke-width="3"/>`).join('')}</g>
+        <g id="holes"></g><g id="stains"></g><g id="paste"></g><g id="food"></g><g id="germs"></g><g id="shine"></g><g id="foam"></g><g id="fx"></g>
+      </g>
+      <path d="${MOUTH_D}" fill="none" stroke-width="7"/>
+    </g>`;
+  eyes = [...face.querySelectorAll('.eye')].map((g, i) => ({g, pup:g.querySelector('.pup'), gl:g.querySelector('.gl'), x:M.eyes[i][0], y:M.eyes[i][1], r:M.eyes[i][2]}));
+  // problemas desta consulta
+  const order = shuffle([...Array(16).keys()]);
+  teeth = TEETH.map((t, i) => ({...t, i, el:face.querySelector(`.tooth[data-i="${i}"]`), stain:null, germ:null, shiny:false, clean:0, paste:null}));
+  stains = order.slice(0, 5).map(i => {
+    const t = teeth[i], c = el('circle', {cx:r1(t.cx + rnd(-4, 4)), cy:r1(t.cy + rnd(-6, 6)), r:r1(rnd(7, 9.5)), fill:['#B07A3A', '#D9A441', '#9A6A3A'][i % 3], stroke:'none'}, $('#stains'));
+    const s = {t, el:c, lv:1}; t.stain = s; return s;
+  });
+  germs = order.slice(5, 8).map(i => {
+    const t = teeth[i];
+    const hole = el('ellipse', {class:'hole hidden', cx:t.cx, cy:r1(t.cy + 2), rx:8.5, ry:7.5, fill:'#3B2620', stroke:'none'}, $('#holes'));
+    const g = el('g', {class:'germ hidden', transform:`translate(${t.cx} ${r1(t.cy - 2)})`}, $('#germs'));
+    g.innerHTML = `<g class="gb">${GERM}</g>`;
+    const o = {t, el:g, hole, seen:false, fled:false, filled:false}; t.germ = o; return o;
+  });
+  food = shuffle(GAPS.slice()).slice(0, 3).map(([x, y], k) => {
+    const g = el('g', {transform:`translate(${x} ${y})`}, $('#food')); const inner = el('g', {class:'food'}, g); inner.innerHTML = FOOD[(k + mIdx) % FOOD.length];
+    return {x, y, el:inner, out:false};
+  });
+  pastes = []; foams = [];
+  document.querySelectorAll('.tool').forEach(b => b.classList.remove('done', 'glow', 'using'));
+  $('#again').classList.remove('show'); face.classList.remove('happy');
+  setPool(0); steps();
+  setTimeout(() => say(T('Oi, doutora Raphaela! Aaaah!', 'Hi, doctor Raphaela! Aaaah!')), 600);
+  setTimeout(() => { if (!used.espelho && !tool) say(T('Pega o espelho!', 'Take the mirror!')); }, 3200);
+  lastAct = performance.now();
+}
+function setPool(v){ pool = Math.max(0, Math.min(1, v)); const p = $('#pool'); p.setAttribute('rx', r1(90 * Math.sqrt(pool))); p.setAttribute('ry', r1(20 * Math.sqrt(pool))); }
+
+/* ---------- olhos e reações ---------- */
+function toScreen(x, y){ const m = face.getScreenCTM(); return m ? {x:m.a * x + m.e, y:m.d * y + m.f} : {x, y}; }
+function toSvg(x, y){ const m = face.getScreenCTM(); if (!m) return {x, y}; return {x:(x - m.e) / m.a, y:(y - m.f) / m.d}; }
+function look(px, py){
+  for (const e of eyes){
+    let dx = 0, dy = 0;
+    if (px != null){ const s = toScreen(e.x, e.y), vx = px - s.x, vy = py - s.y, d = Math.hypot(vx, vy) || 1, k = e.r * .32; dx = vx / d * k; dy = vy / d * k; }
+    e.pup.setAttribute('cx', r1(e.x + dx)); e.pup.setAttribute('cy', r1(e.y + 4 + dy));
+    e.gl.setAttribute('cx', r1(e.x + e.r * .18 + dx)); e.gl.setAttribute('cy', r1(e.y - 3 + dy));
+  }
+}
+function blink(){
+  if (!face.classList.contains('happy')) eyes.forEach(e => { e.g.classList.remove('blink'); void e.g.getBoundingClientRect(); e.g.classList.add('blink'); });
+  setTimeout(blink, 2500 + Math.random() * 2500);
+}
+function giggle(){
+  const now = performance.now(); if (now - lastGiggle < 2600) return; lastGiggle = now;
+  face.classList.remove('giggle'); void face.getBoundingClientRect(); face.classList.add('giggle'); sndGiggle();
+}
+function fx(markup, ms = 900){ const g = el('g', {}, $('#fx')); g.innerHTML = markup; setTimeout(() => g.remove(), ms); }
+const puff = (x, y, c = '#fff') => fx(`<circle class="puff" cx="${r1(x)}" cy="${r1(y)}" r="${r1(rnd(4, 8))}" fill="${c}" stroke="#2B2320" stroke-width="1.5"/>`);
+const STAR = `<svg viewBox="0 0 48 48"><path d="M24 3L30 17L45 18L33 28L37 43L24 35L11 43L15 28L3 18L18 17Z" fill="#FFD21F" stroke="#2B2320" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+function floaty(n){
+  const b = face.getBoundingClientRect();
+  for (let i = 0; i < n; i++){
+    const f = document.createElement('div'); f.className = 'float'; f.innerHTML = i % 3 === 2 ? TOOTH_ICON : STAR;
+    f.style.left = (b.left + b.width * rnd(.2, .8)) + 'px'; f.style.top = (b.top + b.height * rnd(.4, .8)) + 'px';
+    f.style.setProperty('--dx', rnd(-50, 50).toFixed(0) + 'px'); f.style.animationDelay = (i * .07).toFixed(2) + 's';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 1900);
+  }
+}
+
+/* ---------- arrastar o instrumento ---------- */
+let tool = null;
+const layer = $('#layer');
+$('#tray').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  const b = e.target.closest('[data-tool]'); if (!b || tool || finished) return;
+  const n = b.dataset.tool, s = Math.min(innerWidth, innerHeight) * .27;
+  const fe = document.createElement('div'); fe.className = 'ftool'; fe.style.width = fe.style.height = s + 'px'; fe.innerHTML = toolSvg(n); layer.appendChild(fe);
+  if (n === 'massinha') fe.querySelector('.mball').setAttribute('fill', FILLS[fillI % FILLS.length].startsWith('url') ? '#FF6FB1' : FILLS[fillI % FILLS.length]);
+  tool = {n, el:fe, s, id:e.pointerId, btn:b, last:null, tip:rot(TOOLS[n].tip)};
+  b.classList.add('using'); pick();
+  const lg = lang(); sayIn(cap(lg === 'en' ? TOOLS[n].en : TOOLS[n].pt) + '!', lg);
+  lastAct = performance.now();
+  moveTool(e);
+});
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function moveTool(e){
+  if (!tool || e.pointerId !== tool.id) return;
+  const t = tool, tipX = e.clientX - t.s * .12, tipY = e.clientY - t.s * .26;     // a ponta fica um pouco acima do dedo
+  t.el.style.transform = `translate(${r1(tipX - t.tip[0] / 100 * t.s)}px,${r1(tipY - t.tip[1] / 100 * t.s)}px)`;
+  look(tipX, tipY);
+  const p = toSvg(tipX, tipY);
+  const moved = t.last ? Math.min(40, Math.hypot(p.x - t.last.x, p.y - t.last.y)) : 0;
+  t.last = p;
+  if (finished) return;
+  act(t.n, p, moved);
+}
+function endTool(e){
+  if (!tool || e.pointerId !== tool.id) return;
+  const t = tool; tool = null;
+  t.el.style.transition = 'opacity .25s ease'; t.el.style.opacity = '0'; setTimeout(() => t.el.remove(), 260);
+  t.btn.classList.remove('using'); buzz(false); look(null);
+  lastAct = performance.now(); steps();
+}
+document.addEventListener('pointermove', e => { if (tool && e.pointerId === tool.id){ const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const ev of (evs.length ? evs : [e])) moveTool(ev); } });
+document.addEventListener('pointerup', endTool);
+document.addEventListener('pointercancel', endTool);
+
+/* ---------- o que cada instrumento faz ---------- */
+const lowY = x => { const u = (x - 200) / 132; return 200 + 172 * Math.sqrt(Math.max(0, 1 - u * u)); };
+const inMouth = p => p.x > 64 && p.x < 336 && p.y > arcY(p.x) - 16 && p.y < lowY(p.x) + 8;
+const toothColor = c => { const m = (a, b) => Math.round(a + (b - a) * c); return `rgb(${m(255, 255)},${m(226, 255)},${m(160, 255)})`; };
+function pasteToFoam(t){
+  if (!t.paste) return;
+  t.paste.remove(); t.paste = null;
+  for (let k = 0; k < 4; k++) addFoam(t.cx + rnd(-12, 12), t.cy + rnd(-14, 14));
+}
+function shine(t){
+  pasteToFoam(t);
+  t.shiny = true; t.el.setAttribute('fill', '#FFFFFF');
+  fx(SPARK(t.cx, t.cy, 1), 700); $('#shine').insertAdjacentHTML('beforeend', SPARK(t.x + t.w * .72, t.y + (t.up ? 16 : 10), .55)); sndShine();
+}
+function addPaste(t){
+  const g = el('g', {transform:`translate(${r1(t.cx)} ${r1(t.cy + (t.up ? 2 : -2))})`}, $('#paste'));
+  g.innerHTML = `<path d="M-10 4Q-12 -7 0 -9Q12 -7 10 4Q0 10 -10 4Z" fill="#E6FBFF" stroke="#4FB8F0" stroke-width="2.2"/><path d="M-6 0Q0 -4 6 0" stroke="#2F7CF6" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  t.paste = g; t.pasteAt = performance.now();
+}
+const near = (a, p, r) => Math.hypot(a.x - p.x, a.y - p.y) < r;
+const throttle = {};
+const every = (k, ms) => { const now = performance.now(); if (now - (throttle[k] || 0) < ms) return false; throttle[k] = now; return true; };
+function toothAt(p){ return teeth.find(t => p.x > t.x - 6 && p.x < t.x + t.w + 6 && p.y > t.y - 6 && p.y < t.y + t.h + 6); }
+function addFoam(x, y){
+  if (foams.length > 48) return;
+  const c = el('circle', {cx:r1(x), cy:r1(y), r:r1(rnd(4, 9)), fill:'#fff', stroke:'#BFEFFF', 'stroke-width':2}, $('#foam'));
+  foams.push({x, y, el:c});
+}
+function act(n, p, mv){
+  if (!inMouth(p)) return;
+  used[n] = true; lastAct = performance.now();
+  if (n === 'espelho'){
+    for (const g of germs) if (!g.seen && near({x:g.t.cx, y:g.t.cy}, p, 48)){
+      g.seen = true; g.el.classList.remove('hidden'); sndPeek();
+      if (performance.now() - lastSay > 1500){ lastSay = performance.now(); say(T('Achou um bichinho!', 'You found a germ!')); }
+    }
+  } else if (n === 'escova'){                       // a escova já tem pasta: gruda no dente, vira espuma e o dente fica branquinho
+    const t = toothAt(p);
+    if (t && !t.paste && !t.shiny && t.clean < .35){ addPaste(t); sndSquish(); }
+    if (mv < .5) return;
+    if (every('scrub', 90)) sndScrub();
+    if (t && t.paste && performance.now() - t.pasteAt > 350) pasteToFoam(t);
+    if (t && !t.shiny){
+      const capC = t.stain || (t.germ && !t.germ.fled) ? .8 : 1;
+      t.clean = Math.min(capC, t.clean + Math.min(mv, 8) * .028); t.el.setAttribute('fill', toothColor(t.clean));
+      if (t.clean >= 1) shine(t);
+    }
+    if (every('foam', 90) && Math.random() < .5) addFoam(p.x + rnd(-14, 14), p.y + rnd(-10, 10));
+    for (const s of stains) if (s.lv > 0 && near({x:+s.el.getAttribute('cx'), y:+s.el.getAttribute('cy')}, p, 24)){
+      s.lv -= mv * .03; s.el.setAttribute('opacity', Math.max(0, s.lv).toFixed(2));
+      if (s.lv <= 0){ s.el.remove(); s.t.stain = null; sndDing(); }
+    }
+    for (const g of germs) if (!g.fled && near({x:g.t.cx, y:g.t.cy}, p, 28)){
+      g.fled = true; g.seen = true; g.el.classList.remove('hidden'); g.el.classList.add('flee'); g.hole.classList.remove('hidden'); sndPeek(1.4);
+      if (performance.now() - lastSay > 1500){ lastSay = performance.now(); say(T('Xô, bichinho!', 'Bye-bye, germ!')); }
+    }
+    if (Math.random() < .02) giggle();
+  } else if (n === 'fio'){
+    if (mv < 1) return;
+    for (const f of food) if (!f.out && near(f, p, 26)){
+      f.out = true; f.el.classList.add('out'); sndPlop();
+      if (performance.now() - lastSay > 1500){ lastSay = performance.now(); say(T('Saiu!', 'Got it!')); }
+    }
+  } else if (n === 'agua'){                         // jatinho de água: estoura as bolhas de espuma
+    if (every('spray', 110)) sndSpray();
+    if (every('jet', 50)){
+      fx(`<path class="jet" d="M${r1(p.x)} ${r1(p.y)}q${r1(rnd(-5, 5))} 18 ${r1(rnd(-3, 3))} 38" fill="none" stroke="#4FB8F0" stroke-width="7" stroke-linecap="round" opacity=".85"/>`, 260);
+      fx(`<circle class="puff" cx="${r1(p.x + rnd(-12, 12))}" cy="${r1(p.y + rnd(20, 44))}" r="${r1(rnd(3, 6))}" fill="#7FD3FF" stroke="none"/>`, 900);
+    }
+    for (const t of teeth) if (t.paste && near({x:t.cx, y:t.cy}, p, 48)){ t.paste.remove(); t.paste = null; }   // a água também lava a pasta
+    for (let i = foams.length - 1; i >= 0; i--) if (near(foams[i], p, 48)){
+      const f = foams.splice(i, 1)[0]; f.el.remove();
+      fx(`<circle class="puff" cx="${r1(f.x)}" cy="${r1(f.y)}" r="9" fill="none" stroke="#7FD3FF" stroke-width="3"/>`, 900);
+      if (every('pop', 70)) sweep([[0, 900 + Math.random() * 500], [.05, 1600]], .07, .08, 'sine');
+    }
+  } else if (n === 'massinha'){
+    for (const g of germs) if (!g.fled && g.seen && near({x:g.t.cx, y:g.t.cy}, p, 24) && performance.now() - lastSay > 4000){ lastSay = performance.now(); say(T('Primeiro a escova!', 'Brush first!')); }
+    for (const g of germs) if (g.fled && !g.filled && near({x:g.t.cx, y:g.t.cy}, p, 24)){
+      g.filled = true; const c = FILLS[fillI++ % FILLS.length];
+      g.hole.setAttribute('fill', c); g.hole.setAttribute('stroke', '#2B2320'); g.hole.setAttribute('stroke-width', '2');
+      fx(SPARK(g.t.cx + 10, g.t.cy - 10, 1), 1200); sndPlim();
+      const b = tool && tool.el.querySelector('.mball'); if (b){ const nx = FILLS[fillI % FILLS.length]; b.setAttribute('fill', nx.startsWith('url') ? '#FF6FB1' : nx); }
+    }
+  }
+  steps();
+}
+
+/* ---------- passo a passo: o próximo instrumento pisca ---------- */
+function stepDone(n){
+  switch (n){
+    case 'espelho': return germs.every(g => g.seen);
+    case 'escova': return stains.every(s => s.lv <= 0) && germs.every(g => g.fled) && teeth.every(t => t.shiny);
+    case 'fio': return food.every(f => f.out);
+    case 'agua': return foams.length === 0 && teeth.every(t => !t.paste) && !!used.agua;
+    case 'massinha': return germs.every(g => g.filled);
+  }
+}
+let stepRAF = 0;
+function steps(){
+  if (stepRAF) return;
+  stepRAF = requestAnimationFrame(() => {
+    stepRAF = 0;
+    let next = null;
+    for (const n of ORDER){
+      const d = stepDone(n), b = document.querySelector(`.tool[data-tool="${n}"]`);
+      b.classList.toggle('done', d);
+      if (!d && !next) next = n;
+      b.classList.remove('glow');
+    }
+    if (next && !finished) document.querySelector(`.tool[data-tool="${next}"]`).classList.add('glow');
+    steps.next = next;
+    if (!next && !finished && !tool) finish();
+  });
+}
+setInterval(() => {                                  // dica de voz quando ela para um pouquinho
+  if (finished || tool || !visible || document.hidden) return;
+  if (performance.now() - lastAct > 9000 && steps.next){ lastAct = performance.now(); const t = TOOLS[steps.next]; say(T('Agora ' + t.art + '!', 'Now the ' + t.en + '!')); }
+}, 1000);
+
+/* ---------- final: dentes brilhando e figurinha ---------- */
+function finish(){
+  finished = true; buzz(false);
+  face.classList.add('happy');
+  for (const t of teeth) fx(SPARK(t.cx + rnd(-4, 4), t.cy + rnd(-8, 8), rnd(.6, 1)), 2600);
+  sndYay(); floaty(12);
+  say(T('Uau! Dentes brilhando! Obrigado, doutora Raphaela!', 'Wow! Shiny teeth! Thank you, doctor Raphaela!'));
+  setTimeout(giveSticker, 1600);
+  setTimeout(() => $('#again').classList.add('show'), 2600);
+}
+function giveSticker(){
+  const st = document.createElement('div'); st.className = 'sticker'; st.innerHTML = TOOTH_ICON;
+  st.style.left = innerWidth / 2 + 'px'; st.style.top = innerHeight * .45 + 'px'; document.body.appendChild(st);
+  sndPlim();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const r = $('#stIcon').getBoundingClientRect();
+    st.style.transform = `translate(${r1(r.left + r.width / 2 - innerWidth / 2)}px,${r1(r.top + r.height / 2 - innerHeight * .45)}px) scale(.25)`; st.style.opacity = '0';
+  }));
+  setTimeout(() => {
+    st.remove(); stickers++; $('#stN').textContent = stickers;
+    try { localStorage.setItem('dn-stickers', stickers); } catch (_) {}
+    const c = $('#stickers'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); sndDing();
+  }, 1300);
+}
+$('#again').addEventListener('pointerdown', e => {
+  e.preventDefault(); audio();
+  mIdx = (mIdx + 1) % MON.length; round++;
+  try { localStorage.setItem('dn-monster', MON[mIdx].id); } catch (_) {}
+  build();
+});
+
+$('#home').addEventListener('pointerdown', e => {
+  e.preventDefault(); buzz(false); try { speechSynthesis.cancel(); } catch (_) {}
+  if (window.parent !== window) window.parent.postMessage({type:'home'}, '*');
+  else location.href = 'index.html';
+});
+addEventListener('message', e => { if (e.data && e.data.type === 'hidden'){ buzz(false); try { speechSynthesis.cancel(); } catch (_) {} } });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => e.preventDefault(), {passive:false});
+document.addEventListener('contextmenu', e => e.preventDefault());
+build();
+setTimeout(blink, 2000);
+}
+</script>
+</body>
+</html>

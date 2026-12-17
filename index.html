@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <title>Cantinho</title>
-<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Oito figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos, Quebra-cabeça, Monstrinho comilão, Onde está?, Ligue os pontos e Livrinho de palavras, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
+<meta name="claude:search" content="Tela inicial de um cantinho de brincadeiras para criança pequena no iPad. Nove figuras grandes abrem Desenhar, Bolhas de sabão, Piano de bichinhos, Quebra-cabeça, Monstrinho comilão, Onde está?, Ligue os pontos, Livrinho de palavras e Dentista do Monstrinho, cada um em tela cheia, com um botão de casinha para voltar. Sem texto para a criança, parecido com uma caixa de brinquedos digital.">
 <style>
 /* VOICE: brinquedo calmo; nada para ler, só figuras grandes.
    IDEA: uma caixa de brinquedos com três brinquedos dentro.
@@ -32,7 +32,7 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
 <style>
 #hub{position:absolute;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 #hub[hidden]{display:none}
-.tiles{--s:min(21vw,38vh);--g:min(3vmin,30px);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g);max-width:calc(var(--s) * 4 + var(--g) * 3)}
+.tiles{--s:min(17vw,36vh);--g:min(2.6vmin,26px);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g);max-width:calc(var(--s) * 5 + var(--g) * 4)}
 @media (orientation:portrait){.tiles{--s:min(28vw,25vh);max-width:calc(var(--s) * 3 + var(--g) * 2)}}
 .tile{width:var(--s);aspect-ratio:1;border-radius:40px;background:var(--t);display:grid;place-items:center;position:relative;
   box-shadow:inset 0 -10px 0 rgba(0,0,0,.1),0 14px 28px rgba(120,80,30,.18);transition:transform .15s ease}
@@ -137,6 +137,17 @@ button{appearance:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;o
         <g class="bob"><path d="M68 70C60 64 46 66 46 82C46 96 56 106 68 102C80 106 90 96 90 82C90 66 76 64 68 70Z" fill="#E8333A" stroke-width="4"/><path d="M68 70Q68 62 73 56" fill="none" stroke-width="4"/></g>
         <path d="M132 76L138 90L153 91L141 100L145 115L132 107L119 115L123 100L111 91L126 90Z" fill="#FFD21F" stroke-width="4"/>
         <path d="M50 124H86M52 136H80M114 124H150M118 136H146" stroke="#D9C2FF" stroke-width="5"/>
+      </svg>
+    </button>
+    <!-- Dentista do Monstrinho -->
+    <button class="tile" data-go="dentista" style="--t:#D3EEF7" aria-label="Dentista do Monstrinho">
+      <svg viewBox="0 0 200 200" stroke="#2B2320" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M62 40Q81 26 100 40Q119 26 138 40Q164 58 152 98Q146 124 140 154Q134 172 124 158L114 124Q100 108 86 124L76 158Q66 172 60 154Q54 124 48 98Q36 58 62 40Z" fill="#fff"/>
+        <circle cx="84" cy="80" r="7" fill="#2B2320" stroke="none"/><circle cx="116" cy="80" r="7" fill="#2B2320" stroke="none"/><path d="M86 98Q100 110 114 98" fill="none"/>
+        <circle cx="70" cy="96" r="7" fill="#FFA7C4" stroke="none"/><circle cx="130" cy="96" r="7" fill="#FFA7C4" stroke="none"/>
+        <g class="bob"><path d="M156 30L160 42L172 46L160 50L156 62L152 50L140 46L152 42Z" fill="#FFD21F" stroke-width="3"/></g>
+        <path d="M34 150L60 124" stroke="#2B2320" stroke-width="14"/><path d="M34 150L60 124" stroke="#FF6FB1" stroke-width="8"/>
+        <rect x="52" y="104" width="22" height="16" rx="3" transform="rotate(-45 63 112)" fill="#fff" stroke-width="3"/>
       </svg>
     </button>
   </div>
